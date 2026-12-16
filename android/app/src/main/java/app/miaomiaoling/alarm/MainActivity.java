@@ -19,6 +19,7 @@ public final class MainActivity extends FlutterActivity {
     private MethodChannel channel;
     Player preview;
     private boolean triedNotifications;
+    private MethodChannel.Result captureResult;
     @Override public void configureFlutterEngine(FlutterEngine engine) {
         super.configureFlutterEngine(engine);
         book=new AlarmBook(this);
@@ -65,7 +66,16 @@ public final class MainActivity extends FlutterActivity {
                 case "state": break;
                 case "save": book.save(new JSONObject((String)call.arguments));break;
                 case "delete": book.remove((int)call.arguments);break;
-                case "test": book.test();break;
+                case "test": book.test(call.arguments==null?null:new JSONObject((String)call.arguments));break;
+                case "practice":
+                    startActivity(new Intent(this,PracticeActivity.class).putExtra("alarm",(String)call.arguments));
+                    break;
+                case "bind":
+                    if(captureResult!=null){result.error("camera","相机正在使用",null);return;}
+                    startActivityForResult(new Intent(this,CaptureActivity.class)
+                        .putExtra("kind",(String)call.arguments).putExtra("bind",true),621);
+                    captureResult=result;
+                    return;
                 case "cancelTest": book.remove(0);break;
                 case "preview": preview.play((int)call.arguments,false,false);break;
                 case "quiet": preview.stop();break;
@@ -88,6 +98,14 @@ public final class MainActivity extends FlutterActivity {
             result.success(state());
         } catch(SecurityException e) {result.error("access","请检查闹钟和通知权限",null);}
         catch(Exception e) {result.error("alarm","操作未完成，请检查系统设置后重试",null);}
+    }
+    @Override protected void onActivityResult(int code,int status,Intent data){
+        super.onActivityResult(code,status,data);
+        if(code==621 && captureResult!=null){
+            MethodChannel.Result pending=captureResult;
+            captureResult=null;
+            pending.success(status==RESULT_OK && data!=null?data.getStringExtra("proof"):null);
+        }
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants) {
         super.onRequestPermissionsResult(code,permissions,grants);

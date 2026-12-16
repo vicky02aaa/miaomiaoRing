@@ -14,6 +14,7 @@ public final class RingService extends Service {
     private static final int NOTIFICATION=713;
     static RingService live;
     JSONObject current;
+    WakeSession session;
     private final ArrayDeque<JSONObject> queue = new ArrayDeque<>();
     private final Handler timer = new Handler(Looper.getMainLooper());
     private PowerManager.WakeLock wake;
@@ -52,8 +53,8 @@ public final class RingService extends Service {
                 }
             } catch(JSONException | RuntimeException e) { Log.e("Meow","启动响铃失败",e); }
         } else if(intent!=null && current!=null && token.equals(intent.getStringExtra("token"))) {
-            if(STOP.equals(intent.getAction())||SNOOZE.equals(intent.getAction()))
-                finishRing(SNOOZE.equals(intent.getAction()));
+            if(STOP.equals(intent.getAction()) && session.completed()) finishRing(false);
+            else if(SNOOZE.equals(intent.getAction()) && WakeSession.canSnooze(current))finishRing(true);
         }
         if(current==null) stopSelf();
         return START_NOT_STICKY;
@@ -65,38 +66,52 @@ public final class RingService extends Service {
     }
     private void begin(JSONObject a) {
         current=a;
+        session=new WakeSession(a);
         token=UUID.randomUUID().toString();
-        int minutes=a.optInt("snooze");
+        boolean tasks=session.size()>0;
         Intent show=new Intent(this,RingActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent page=PendingIntent.getActivity(this,1,show,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b=new Notification.Builder(this,CHANNEL)
             .setSmallIcon(R.drawable.notify).setContentTitle(a.optString("label","喵喵铃"))
-            .setContentText("闹钟正在响铃 · 点按打开").setCategory(Notification.CATEGORY_ALARM)
+            .setContentText(tasks?"完成唤醒任务 · 点按打开":"闹钟正在响铃 · 点按打开").setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(page).setFullScreenIntent(page,true);
-        if(minutes>0) b.addAction(button(SNOOZE,"再睡 "+minutes+" 分钟"));
-        b.addAction(button(STOP,"关闭闹钟"));
+        if(WakeSession.canSnooze(a)) b.addAction(button(SNOOZE,WakeSession.snoozeLabel(a)));
+        if(tasks){
+            Intent emergency=new Intent(show).setAction("emergency").putExtra("token",token);
+            PendingIntent confirm=PendingIntent.getActivity(this,2,emergency,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            b.addAction(new Notification.Action.Builder(null,"开始任务",page).build());
+            b.addAction(new Notification.Action.Builder(null,"紧急停止",confirm).build());
+        } else b.addAction(button(STOP,"关闭闹钟"));
         startForeground(NOTIFICATION,b.build());
-        wake.acquire(11*60*1000L);
+        int duration=WakeSession.duration(a);
+        wake.acquire((duration+1)*60*1000L);
         audio.requestAudioFocus(focus);
         if(MainActivity.resumed!=null) {
             MainActivity.resumed.preview.stop();
             MainActivity.resumed.startActivity(show);
         }
-        player.play(a.optInt("tone"),true,book.store.getBoolean("fade",false) && !a.optBoolean("snoozing"));
+        player.play(a.optInt("tone"),true,WakeSession.fade(a,book.store.getBoolean("fade",false)));
         if(a.optBoolean("vibrate")) vibrate(this);
-        if(screen!=null) screen.render(this);
-        timer.postDelayed(()->finishRing(false),a.optInt("id")==0 ? 60000L : 600000L);
+        if(screen!=null) screen.update(session);
+        timer.postDelayed(()->finishRing(false),duration*60000L);
     }
     static void vibrate(Context c) {
         Vibrator v=c.getSystemService(Vibrator.class);
         if(v!=null && v.hasVibrator()) v.vibrate(
             VibrationEffect.createWaveform(new long[]{0,450,230,350,1250},0),Player.AUDIO);
     }
+    boolean isCurrent(String value){return token!=null && token.equals(value);}
+    void emergencyStop(){
+        // 只停止当前和正在排队的响铃，不会移除明天及之后的预约。
+        queue.clear();
+        finishRing(false);
+    }
     void finishRing(boolean snooze) {
         if(current==null) return;
         if(snooze) {
+            if(!WakeSession.canSnooze(current))return;
             try { book.snooze(current); }
             catch(Exception e) {
                 Toast.makeText(this,"无法贪睡，请检查闹钟权限",Toast.LENGTH_LONG).show();
@@ -115,7 +130,7 @@ public final class RingService extends Service {
         getSystemService(Vibrator.class).cancel();
         audio.abandonAudioFocusRequest(focus);
         if(wake.isHeld()) wake.release();
-        current=null;
+        current=null;session=null;
     }
     @Override public void onDestroy() {
         if(screen!=null) screen.finishAndRemoveTask();

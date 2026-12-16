@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <application android:label="喵喵铃" android:icon="@drawable/cat" android:allowBackup="false"
         android:theme="@style/Base" android:hardwareAccelerated="true">
@@ -21,6 +25,8 @@
             </intent-filter>
         </activity>
         <meta-data android:name="flutterEmbedding" android:value="2"/>
+        <activity android:name=".CaptureActivity" android:exported="false" android:directBootAware="true" android:showWhenLocked="true" android:screenOrientation="portrait"/>
+        <activity android:name=".PracticeActivity" android:exported="false"/>
         <activity android:name=".RingActivity" android:exported="false" android:directBootAware="true"
             android:excludeFromRecents="true" android:taskAffinity="app.miaomiaoling.alarm.ring"
             android:showWhenLocked="true" android:turnScreenOn="true" android:launchMode="singleTask" />

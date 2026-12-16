@@ -71,16 +71,18 @@ final class AlarmBook {
             store.edit().putInt("sequence",id).apply();
             a.put("id",id);
         }
-        a.put("snoozing",false);
+        a.put("snoozing",false).put("used",0).put("revision",UUID.randomUUID().toString());
         apply(a,a.getBoolean("enabled") ? next(a,System.currentTimeMillis()) : 0);
     }
     void remove(int id) {
         cancel(id);
         store.edit().remove("a"+id).commit();
     }
-    void test() throws JSONException {
-        JSONObject a=new JSONObject().put("id",0).put("label","试响成功").put("tone",0)
-            .put("snooze",0).put("days",0).put("vibrate",true);
+    void test() throws JSONException {test(null);}
+    void test(JSONObject sample) throws JSONException {
+        JSONObject a=sample==null?new JSONObject().put("label","试响成功").put("tone",0)
+            .put("vibrate",true):new JSONObject(sample.toString());
+        a.put("id",0).put("days",0).put("snooze",0).put("duration",1).put("used",0);
         apply(a,System.currentTimeMillis()+15000);
     }
 
@@ -91,7 +93,7 @@ final class AlarmBook {
         JSONObject ringing=new JSONObject(a.toString());
         if(id==0) remove(id);
         else {
-            a.put("snoozing",false);
+            a.put("snoozing",false).put("used",0);
             long after=Math.max(System.currentTimeMillis(),at);
             apply(a,a.getInt("days")==0 ? 0 : next(a,after));
         }
@@ -99,9 +101,10 @@ final class AlarmBook {
     }
     void snooze(JSONObject original) throws JSONException {
         JSONObject a=get(original.getInt("id"));
-        if(a==null || a.optInt("snooze")==0) return;
+        if(a==null || !a.optString("revision").equals(original.optString("revision")) ||
+            !WakeSession.canSnooze(original)) throw new IllegalStateException("贪睡不可用");
         long at=System.currentTimeMillis()+60000L*a.getInt("snooze");
-        a.put("snoozing",true);
+        a.put("snoozing",true).put("used",original.optInt("used")+1);
         apply(a,at);
     }
 
@@ -122,7 +125,7 @@ final class AlarmBook {
             if(at<=now) {
                 if(now-at<=60000) at=now+1500;
                 else {
-                    a.put("snoozing",false);
+                    a.put("snoozing",false).put("used",0);
                     at=a.getInt("days")==0 ? 0 : next(a,now);
                 }
             }
