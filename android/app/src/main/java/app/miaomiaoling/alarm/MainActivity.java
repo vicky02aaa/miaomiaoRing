@@ -22,6 +22,9 @@ public final class MainActivity extends FlutterActivity {
     @Override public void configureFlutterEngine(FlutterEngine engine) {
         super.configureFlutterEngine(engine);
         book=new AlarmBook(this);
+        // 用户从强行停止状态重开应用时，系统已撤销之前的定时任务。
+        try { book.restore(false); }
+        catch (JSONException | RuntimeException e) { android.util.Log.e("Meow","重新登记闹钟失败",e); }
         RingService.channel(this);
         preview=new Player(this);
         channel=new MethodChannel(engine.getDartExecutor().getBinaryMessenger(),"meow/alarms");

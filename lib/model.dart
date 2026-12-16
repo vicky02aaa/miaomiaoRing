@@ -1,0 +1,179 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+const tones = ['晨光琴音', '风铃轻响', '系统闹钟铃声'];
+const week = ['一', '二', '三', '四', '五', '六', '日'];
+const themes = ['跟随系统', '浅色', '深色'];
+String two(int n) => n.toString().padLeft(2, '0');
+String hm(int h, int m) => '${two(h)}:${two(m)}';
+String cycle(int mask) => switch (mask) {
+  0 => '仅一次',
+  31 => '周一至周五',
+  96 => '周六、周日',
+  127 => '每天',
+  _ =>
+    '每周${[for (int i = 0; i < 7; i++)
+      if (mask & (1 << i) != 0) week[i]].join('、')}',
+};
+String left(int at, DateTime now) {
+  final min = ((at - now.millisecondsSinceEpoch) / 60000).ceil();
+  if (min <= 0) return '即将响铃';
+  final d = min ~/ 1440, h = min % 1440 ~/ 60, m = min % 60;
+  final parts = [if (d > 0) '$d 天', if (h > 0) '$h 小时', if (m > 0) '$m 分钟'];
+  return '${parts.join(' ')}后响铃';
+}
+
+String dayName(DateTime target, DateTime now) {
+  DateTime date(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+  return switch (date(target).difference(date(now)).inDays) {
+    0 => '今天',
+    1 => '明天',
+    2 => '后天',
+    _ => '${target.month}月${target.day}日',
+  };
+}
+
+class Alarm {
+  final int id, hour, minute, days, tone, snooze, at;
+  final bool enabled, vibrate, snoozing;
+  final String label;
+  const Alarm({
+    this.id = 0,
+    required this.hour,
+    required this.minute,
+    this.days = 0,
+    this.label = '起床啦',
+    this.tone = 0,
+    this.snooze = 5,
+    this.vibrate = true,
+    this.enabled = true,
+    this.at = 0,
+    this.snoozing = false,
+  });
+  factory Alarm.read(Map a) => Alarm(
+    id: a['id'],
+    hour: a['hour'],
+    minute: a['minute'],
+    days: a['days'],
+    tone: a['tone'],
+    snooze: a['snooze'],
+    vibrate: a['vibrate'],
+    enabled: a['enabled'],
+    at: a['at'],
+    label: a['label'],
+    snoozing: a['snoozing'] == true,
+  );
+  String encode([bool? on]) => jsonEncode({
+    'id': id,
+    'hour': hour,
+    'minute': minute,
+    'days': days,
+    'label': label,
+    'tone': tone,
+    'snooze': snooze,
+    'vibrate': vibrate,
+    'enabled': on ?? enabled,
+  });
+  String get time => hm(hour, minute);
+  DateTime get next => DateTime.fromMillisecondsSinceEpoch(at);
+}
+
+final messenger = GlobalKey<ScaffoldMessengerState>();
+void tip(String text) {
+  messenger.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 3),
+      ),
+    );
+}
+
+// 原生层持有唯一的闹钟记录，界面只显示系统编排成功后的结果。
+class Book extends ChangeNotifier {
+  static const bridge = MethodChannel('meow/alarms');
+  int theme = 0, test = 0;
+  bool exact = true,
+      notifications = true,
+      full = true,
+      audible = true,
+      fade = false,
+      ringing = false,
+      ready = false;
+  List<Alarm> alarms = [];
+  Alarm? get next {
+    final on = alarms.where((a) => a.enabled).toList()
+      ..sort((a, b) => a.at.compareTo(b.at));
+    return on.firstOrNull;
+  }
+
+  Map<String, String> get issues => {
+    if (!exact) 'exact': '允许闹钟和提醒',
+    if (!notifications) 'notifications': '开启高优先级响铃通知',
+    if (!full) 'full': '允许锁屏全屏提醒',
+    if (!audible) 'volume': '调高系统闹钟音量',
+  };
+  void listen() {
+    bridge.setMethodCallHandler((call) async {
+      if (call.method == 'refresh') await run('state');
+    });
+  }
+
+  Future<bool> run(String method, [dynamic data]) async {
+    try {
+      final raw = await bridge.invokeMethod<String>(method, data);
+      if (method == 'preview' || method == 'quiet') return true;
+      final r = jsonDecode(raw!);
+      exact = r['exact'];
+      notifications = r['notifications'];
+      full = r['full'];
+      audible = r['audible'];
+      test = r['test'];
+      ringing = r['ringing'];
+      theme = r['theme'];
+      fade = r['fade'];
+      alarms = [for (final a in r['alarms']) Alarm.read(a)]
+        ..sort((a, b) {
+          int c = a.time.compareTo(b.time);
+          return c != 0 ? c : a.id.compareTo(b.id);
+        });
+      ready = true;
+      notifyListeners();
+      return true;
+    } on PlatformException catch (e) {
+      tip(e.message ?? '操作失败，请重试');
+      return false;
+    }
+  }
+
+  Future<bool> allowed(BuildContext context) async {
+    if (exact && notifications) return true;
+    final issue = exact ? 'notifications' : 'exact';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(exact ? '开启响铃通知' : '允许精确闹钟'),
+        content: Text(
+          exact
+              ? '需要在通知栏显示关闭和贪睡按钮。请允许通知，并将“闹钟响铃”设为高优先级。授权后请再次点击原操作。'
+              : '请在系统设置中允许“闹钟和提醒”，返回后再保存。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('去开启'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await run(issue);
+    return false;
+  }
+}

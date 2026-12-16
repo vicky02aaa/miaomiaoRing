@@ -84,7 +84,7 @@ public final class RingService extends Service {
             MainActivity.resumed.preview.stop();
             MainActivity.resumed.startActivity(show);
         }
-        player.play(a.optInt("tone"),true,book.store.getBoolean("fade",false));
+        player.play(a.optInt("tone"),true,book.store.getBoolean("fade",false) && !a.optBoolean("snoozing"));
         if(a.optBoolean("vibrate")) vibrate(this);
         if(screen!=null) screen.render(this);
         timer.postDelayed(()->finishRing(false),a.optInt("id")==0 ? 60000L : 600000L);
