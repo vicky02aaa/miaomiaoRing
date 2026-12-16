@@ -181,7 +181,9 @@ class Book extends ChangeNotifier {
       overlay = false,
       autoOpen = false,
       hidePower = false;
-  int systemAt = 0;
+  int systemAt = 0, arrived = 0, due = 0;
+  String stage = '';
+  bool pin = true;
   bool get warnPower => !hidePower && (!battery || restricted);
   bool exact = true,
       notifications = true,
@@ -222,6 +224,10 @@ class Book extends ChangeNotifier {
       };
       battery = r['battery'] ?? true;
       restricted = r['restricted'] ?? false;
+      pin = r['pin'] ?? true;
+      arrived = r['arrived'] ?? 0;
+      due = r['due'] ?? 0;
+      stage = r['stage'] ?? '';
       overlay = r['overlay'] ?? false;
       autoOpen = r['autoOpen'] ?? false;
       hidePower = r['hidePower'] ?? false;

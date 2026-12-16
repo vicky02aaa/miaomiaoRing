@@ -24,6 +24,45 @@ public final class RingService extends Service {
     AlarmBook book;
     private String token;
     RingActivity screen;
+    private RingBanner banner;
+    private boolean seen;
+    private long until;
+    private static final int MISSED=714;
+    void dismissBanner(){
+        if(current==null)return;
+        seen=true;banner.hide();
+        book.store.edit().putBoolean("seen",true).apply();
+    }
+    static void entered(Context c){
+        if(live!=null)live.dismissBanner();
+        c.getSystemService(NotificationManager.class).cancel(MISSED);
+    }
+    // 保存正在响铃的快照与截止点。低内存回收后只恢复剩余时间。
+    private void remember(){
+        book.store.edit().putString("active",current.toString()).putLong("until",until)
+            .putBoolean("seen",seen).putString("waiting",new JSONArray(queue).toString()).commit();
+    }
+    private void recover(){
+        long end=book.store.getLong("until",0);
+        if(current!=null||!Arrival.recover(end,System.currentTimeMillis()))return;
+        try{
+            JSONObject a=new JSONObject(book.store.getString("active","{}"));
+            JSONArray waiting=new JSONArray(book.store.getString("waiting","[]"));
+            for(int i=0;i<waiting.length();i++)queue.add(waiting.getJSONObject(i));
+            begin(a,end,book.store.getBoolean("seen",false));
+        }catch(Exception e){Log.e("Meow","恢复响铃失败",e);}
+    }
+    private void timeout(){
+        if(!seen&&current!=null){
+            PendingIntent open=PendingIntent.getActivity(this,93,new Intent(this,MainActivity.class),
+                    PendingIntent.FLAG_IMMUTABLE);
+            try{getSystemService(NotificationManager.class).notify(MISSED,new Notification.Builder(this,CHANNEL)
+                .setSmallIcon(R.drawable.notify).setContentTitle("错过的闹钟")
+                .setContentText(current.optString("label","喵喵铃")+" · 已达到响铃时长")
+                .setAutoCancel(true).setContentIntent(open).build());}catch(RuntimeException ignored){}
+        }
+        finishRing(false);
+    }
 
     static void channel(Context c) {
         NotificationChannel n=new NotificationChannel(CHANNEL,"闹钟响铃",NotificationManager.IMPORTANCE_HIGH);
@@ -36,7 +75,7 @@ public final class RingService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         live=this;
-        book=new AlarmBook(this);
+        book=new AlarmBook(this);banner=new RingBanner(this);
         channel(this);
         player=new Player(this);
         audio=getSystemService(AudioManager.class);
@@ -46,27 +85,34 @@ public final class RingService extends Service {
         wake.setReferenceCounted(false);
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId) {
+        if(current==null)recover();
         if(intent!=null && AlarmBook.FIRE.equals(intent.getAction())) {
             try {
-                JSONObject row=book.consume(intent.getIntExtra("id",-1),intent.getLongExtra("at",0));
+                int id=intent.getIntExtra("id",-1);
+                long at=intent.getLongExtra("at",0);
+                JSONObject saved=book.get(id);
+                JSONObject row=saved!=null&&Arrival.matches(id,at,saved.optLong("at"),System.currentTimeMillis())?book.consume(id,at):null;
                 if(row!=null) {
-                    if(current==null) begin(row); else queue.add(row);
+                    book.trace(intent.getBooleanExtra("primary",false)?"到点广播已启动响铃":"备用调度已启动响铃",at);
+                    if(current==null) begin(row); else {queue.add(row);remember();}
                 }
             } catch(JSONException | RuntimeException e) { Log.e("Meow","启动响铃失败",e); }
         } else if(intent!=null && current!=null && token.equals(intent.getStringExtra("token"))) {
             if(STOP.equals(intent.getAction()) && session.completed()) finishRing(false);
             else if(SNOOZE.equals(intent.getAction()) && WakeSession.canSnooze(current))finishRing(true);
         }
-        if(current==null) stopSelf();
-        return START_NOT_STICKY;
+        if(current==null){stopSelf(startId);return START_NOT_STICKY;}
+        return START_STICKY;
     }
     private Notification.Action button(String action,String label) {
         Intent i=new Intent(this,RingService.class).setAction(action).setData(android.net.Uri.parse("meow:alarm/"+token)).putExtra("token",token);
         PendingIntent tap=PendingIntent.getService(this,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Action.Builder(null,label,tap).build();
     }
-    private void begin(JSONObject a) {
-        current=a;
+    private void begin(JSONObject a){begin(a,System.currentTimeMillis()+WakeSession.duration(a)*60000L,false);}
+    private void begin(JSONObject a,long end,boolean viewed) {
+        current=a;until=end;seen=viewed||MainActivity.resumed!=null||screen!=null&&screen.visible();
+        remember();
         session=new WakeSession(a);
         token=UUID.randomUUID().toString();
         boolean tasks=session.size()>0;
@@ -91,6 +137,12 @@ public final class RingService extends Service {
             b.addAction(new Notification.Action.Builder(null,"紧急停止",confirm).build());
         }
         startForeground(NOTIFICATION,b.build());
+        getSystemService(NotificationManager.class).cancel(715);
+        if(!seen&&book.store.getBoolean("pin",true)){
+            timer.postDelayed(()->{
+                if(current==a&&!seen)banner.show(a.optString("label","喵喵铃"),prompt,show,tasks);
+            },700);
+        }
         int duration=WakeSession.duration(a);
         wake.acquire((duration+1)*60*1000L);
         if(!phones)audio.requestAudioFocus(focus);
@@ -98,7 +150,7 @@ public final class RingService extends Service {
         player.play(a.optInt("tone"),true,WakeSession.fade(a,book.store.getBoolean("fade",false)),phones);
         if(a.optBoolean("vibrate")) vibrate(this);
         if(screen!=null) screen.update(session);
-        timer.postDelayed(()->finishRing(false),duration*60000L);
+        timer.postDelayed(this::timeout,Math.max(1,until-System.currentTimeMillis()));
         // 先保证音频、振动、通知和超时都已建立。厂商拦截跳转时仍可点通知。
         try{
             boolean foreground=MainActivity.resumed!=null;
@@ -132,6 +184,7 @@ public final class RingService extends Service {
                 return;
             }
         }
+        book.store.edit().remove("active").remove("until").remove("waiting").remove("seen").commit();
         quiet();
         if(!queue.isEmpty()) { begin(queue.remove()); return; }
         if(won&&screen!=null){RingActivity winner=screen;screen=null;winner.celebrate();}
@@ -140,7 +193,7 @@ public final class RingService extends Service {
         stopSelf();
     }
     private void quiet() {
-        timer.removeCallbacksAndMessages(null);
+        timer.removeCallbacksAndMessages(null);banner.hide();
         player.stop();
         getSystemService(Vibrator.class).cancel();
         audio.abandonAudioFocusRequest(focus);

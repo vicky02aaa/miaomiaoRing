@@ -670,7 +670,7 @@ class Preferences extends StatelessWidget {
               ),
               Center(
                 child: Text(
-                  '喵喵铃  0.3.2',
+                  '喵喵铃  0.3.3',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),

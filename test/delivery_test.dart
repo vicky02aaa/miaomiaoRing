@@ -26,7 +26,9 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(Book.bridge, (call) async {
           calls.add(call.method);
-          if (call.method == 'autoOpen' || call.method == 'hidePower')
+          if (call.method == 'pin' ||
+              call.method == 'autoOpen' ||
+              call.method == 'hidePower')
             raw[call.method] = call.arguments;
           return jsonEncode(raw);
         });
@@ -51,6 +53,14 @@ void main() {
     await t.pumpAndSettle();
     expect(book.warnPower, false);
     await t.drag(find.byType(ListView).last, const Offset(0, -500));
+    await t.pumpAndSettle();
+    await tap('常驻响铃卡片');
+    expect(book.pin, false);
+    await tap('常驻响铃卡片');
+    expect(book.pin, true);
+    await tap('允许常驻卡片');
+    expect(calls.last, 'overlay');
+    await t.drag(find.byType(ListView).last, const Offset(0, -310));
     await t.pumpAndSettle();
     await tap('解锁时后台自动打开');
     await tap('仅用通知');

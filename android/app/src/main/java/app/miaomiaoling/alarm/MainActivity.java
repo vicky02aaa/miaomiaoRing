@@ -48,6 +48,9 @@ public final class MainActivity extends FlutterActivity {
             .put("systemAt",ours?next.getTriggerTime():0L)
             .put("battery",getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()))
             .put("restricted",Build.VERSION.SDK_INT>=28 && getSystemService(ActivityManager.class).isBackgroundRestricted())
+            .put("pin",book.store.getBoolean("pin",true))
+            .put("stage",book.store.getString("stage",""))
+            .put("arrived",book.store.getLong("arrived",0)).put("due",book.store.getLong("due",0))
             .put("overlay",Settings.canDrawOverlays(this))
             .put("autoOpen",book.store.getBoolean("autoOpen",false))
             .put("hidePower",book.store.getBoolean("hidePower",false))
@@ -110,6 +113,7 @@ public final class MainActivity extends FlutterActivity {
                 case "battery": settings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);break;
                 case "details": settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);break;
                 case "hidePower": book.store.edit().putBoolean("hidePower",(boolean)call.arguments).apply();break;
+                case "pin": book.store.edit().putBoolean("pin",(boolean)call.arguments).apply();break;
                 case "overlay": settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);break;
                 case "autoOpen":
                     book.store.edit().putBoolean("autoOpen",(boolean)call.arguments).apply();
@@ -150,7 +154,7 @@ public final class MainActivity extends FlutterActivity {
     }
     @Override protected void onResume() {
         super.onResume();
-        resumed=this;
+        resumed=this;RingService.entered(this);
         if(channel!=null) channel.invokeMethod("refresh",null);
     }
     @Override protected void onPause() {

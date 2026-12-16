@@ -6,6 +6,8 @@ trap 'rm -rf "$out"' EXIT
 javac -encoding UTF-8 -d "$out" android/app/src/main/java/app/miaomiaoling/alarm/Schedule.java test/ScheduleTest.java
 java -cp "$out" ScheduleTest
 j=android/app/src/main/java/app/miaomiaoling/alarm
+javac -encoding UTF-8 -d "$out" "$j/Arrival.java" test/ArrivalTest.java
+java -cp "$out" app.miaomiaoling.alarm.ArrivalTest
 javac -encoding UTF-8 -d "$out" "$j/Presentation.java" test/PresentationTest.java
 java -cp "$out" app.miaomiaoling.alarm.PresentationTest
 javac -encoding UTF-8 -d "$out" "$j/Challenge.java" "$j/Calibration.java" test/ChallengeTest.java

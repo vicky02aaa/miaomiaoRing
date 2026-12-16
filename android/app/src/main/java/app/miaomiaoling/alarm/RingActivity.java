@@ -138,13 +138,14 @@ public class RingActivity extends Activity implements SensorEventListener {
         getIntent().setAction(null);
         if(RingService.live.isCurrent(getIntent().getStringExtra("token")))emergency();
     }
+    boolean visible(){return resumed&&!isFinishing();}
     @Override protected void onResume(){
         super.onResume();resumed=true;
         if(isFinishing())return;
         if(!practice){
             RingService r=RingService.live;
             if(r==null || r.session==null){finishAndRemoveTask();return;}
-            r.screen=this;update(r.session);handleEmergency();
+            RingService.entered(this);r.screen=this;update(r.session);handleEmergency();
         }else draw();
     }
     @Override protected void onPause(){

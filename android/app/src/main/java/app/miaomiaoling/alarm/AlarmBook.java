@@ -44,7 +44,18 @@ final class AlarmBook {
         return PendingIntent.getForegroundService(app, id, fire, PendingIntent.FLAG_IMMUTABLE |
             (create ? PendingIntent.FLAG_UPDATE_CURRENT : PendingIntent.FLAG_NO_CREATE));
     }
+    void trace(String stage,long at){
+        store.edit().putString("stage",stage).putLong("due",at).putLong("arrived",System.currentTimeMillis()).apply();
+    }
+    private PendingIntent broadcast(int id,long at,boolean create){
+        Intent i=new Intent(app,AlarmReceiver.class).setAction(FIRE).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+                .putExtra("id",id).putExtra("at",at);
+        return PendingIntent.getBroadcast(app,id,i,PendingIntent.FLAG_IMMUTABLE |
+                (create?PendingIntent.FLAG_UPDATE_CURRENT:PendingIntent.FLAG_NO_CREATE));
+    }
     private void cancel(int id) {
+        PendingIntent primary=broadcast(id,0,false);
+        if(primary!=null){manager.cancel(primary);primary.cancel();}
         PendingIntent op = operation(id, 0, false);
         if (op != null) { manager.cancel(op); op.cancel(); }
     }
@@ -53,7 +64,10 @@ final class AlarmBook {
         PendingIntent show = PendingIntent.getActivity(app, 0,
             new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        manager.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), operation(id, at, true));
+        manager.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), broadcast(id,at,true));
+        // 复用旧版服务 PendingIntent，新排期同时替换旧预约。正常送达后会撤销备用。
+        try{manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at+8000,operation(id,at,true));}
+        catch(RuntimeException e){android.util.Log.w("Meow","备用调度不可用",e);}
     }
     private long next(JSONObject a, long now) throws JSONException {
         return Schedule.next(a.getInt("hour"), a.getInt("minute"), a.getInt("days"),
@@ -89,13 +103,23 @@ final class AlarmBook {
     // 先保存下一次触发时间，关闭或超时不影响明天的任务。
     JSONObject consume(int id,long at) throws JSONException {
         JSONObject a=get(id);
-        if(a==null || at<=0 || at!=a.optLong("at")) return null;
+        if(a==null||at<=0||at!=a.optLong("at"))return null;
         JSONObject ringing=new JSONObject(a.toString());
+        try{
         if(id==0) remove(id);
         else {
             a.put("snoozing",false).put("used",0);
             long after=Math.max(System.currentTimeMillis(),at);
             apply(a,a.getInt("days")==0 ? 0 : next(a,after));
+        }
+        }catch(JSONException|RuntimeException e){
+            android.util.Log.e("Meow","后续排期失败，本次继续响铃",e);
+            // 防止本轮备用入口重复响铃。保留重复任务的下次时间，供恢复时重新登记。
+            long future=0;
+            try{if(a.optInt("days")!=0)future=next(a,Math.max(at,System.currentTimeMillis()));}
+            catch(Exception ignored){}
+            a.put("at",future).put("enabled",future>0);
+            store.edit().putString("a"+id,a.toString()).apply();
         }
         return ringing;
     }
@@ -117,7 +141,7 @@ final class AlarmBook {
             int id=a.getInt("id");
             long at=a.getLong("at");
             if(id==0) {
-                if(at<now) remove(0); else arm(id,at);
+                if(at<now-60000) remove(0); else if(at<=now)apply(a,now+1000);else arm(id,at);
                 continue;
             }
             if(!a.optBoolean("snoozing") && (zoneChanged || a.getInt("days")!=0) &&

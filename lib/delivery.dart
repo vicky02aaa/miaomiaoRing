@@ -17,7 +17,7 @@ class Delivery extends StatelessWidget {
         builder: (c) => AlertDialog(
           title: const Text('允许响铃时自动打开？'),
           content: const Text(
-            '手机解锁时，闹钟可以打断当前应用，直接进入所选小游戏或关闭页。需要在系统的「显示在其他应用上层」中选择「喵喵铃·校准」并允许。此权限允许覆盖其他应用，喵喵铃只用它请求打开响铃页。也可以只使用悬浮通知。',
+            '手机解锁时，闹钟可以打断当前应用，直接进入所选小游戏或关闭页。需要在系统的「显示在其他应用上层」中选择「喵喵铃·校准」并允许。此权限允许覆盖其他应用，喵喵铃用它显示响铃卡片或请求打开响铃页。也可以只使用悬浮通知。',
           ),
           actions: [
             TextButton(
@@ -44,6 +44,11 @@ class Delivery extends StatelessWidget {
         listenable: book,
         builder: (context, _) {
           final scheme = Theme.of(context).colorScheme;
+          String clock(int time) {
+            final d = DateTime.fromMillisecondsSinceEpoch(time);
+            return '${d.month}月${d.day}日 ${hm(d.hour, d.minute)}:${two(d.second)}';
+          }
+
           final next = DateTime.fromMillisecondsSinceEpoch(book.systemAt);
           Widget tile(
             IconData icon,
@@ -122,7 +127,36 @@ class Delivery extends StatelessWidget {
                     onChanged: (v) => book.run('hidePower', !v),
                   ),
               ]),
+              if (book.arrived > 0)
+                group('最近一次触发记录', [
+                  tile(
+                    Icons.history_rounded,
+                    book.stage,
+                    '预约  ${clock(book.due)}\n收到  ${clock(book.arrived)}',
+                    null,
+                  ),
+                ]),
               group('响铃时打开', [
+                SwitchListTile(
+                  title: const Text('常驻响铃卡片'),
+                  value: book.pin,
+                  subtitle: Text(
+                    !book.pin
+                        ? '仅使用系统通知。'
+                        : book.overlay
+                        ? '响铃期间保持显示，直到进入喵喵铃或手动划走。划走不会停铃。'
+                        : '需要上层显示权限，未授权时只能显示系统通知。',
+                  ),
+                  onChanged: (v) => book.run('pin', v),
+                ),
+                if (book.pin && !book.overlay)
+                  tile(
+                    Icons.push_pin_outlined,
+                    '允许常驻卡片',
+                    '点按后选择喵喵铃·校准，允许显示在其他应用上层。',
+                    'overlay',
+                    warn: true,
+                  ),
                 tile(
                   Icons.notifications_active_outlined,
                   book.notifications ? '悬浮通知 · 高优先级已开' : '开启响铃通知',
@@ -141,7 +175,7 @@ class Delivery extends StatelessWidget {
                   title: const Text('解锁时后台自动打开'),
                   subtitle: Text(
                     !book.autoOpen
-                        ? '默认只显示通知，不打断当前应用。'
+                        ? '不自动切换当前应用。'
                         : book.overlay
                         ? '已授权，响铃时尝试直接进入。若系统拦截，请点通知。'
                         : '尚未授权，当前仅使用通知。',
