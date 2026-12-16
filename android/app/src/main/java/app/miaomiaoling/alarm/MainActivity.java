@@ -27,6 +27,7 @@ public final class MainActivity extends FlutterActivity {
         try { book.restore(false); }
         catch (JSONException | RuntimeException e) { android.util.Log.e("Meow","重新登记闹钟失败",e); }
         RingService.channel(this);
+        ReminderReceiver.channel(this);
         preview=new Player(this);
         channel=new MethodChannel(engine.getDartExecutor().getBinaryMessenger(),"meow/alarms");
         channel.setMethodCallHandler(this::handle);
@@ -34,8 +35,9 @@ public final class MainActivity extends FlutterActivity {
     }
     private String state() throws JSONException {
         JSONArray list=new JSONArray();
-        long test=0;
+        long test=0; int armed=0;
         for(JSONObject a:book.all()) {
+            if(a.optBoolean("enabled") && a.optLong("at")>System.currentTimeMillis())armed++;
             if(a.getInt("id")==0) test=a.getLong("at"); else list.put(a);
         }
         NotificationManager nm=getSystemService(NotificationManager.class);
@@ -46,6 +48,8 @@ public final class MainActivity extends FlutterActivity {
             getPackageName().equals(next.getShowIntent().getCreatorPackage());
         return new JSONObject()
             .put("systemAt",ours?next.getTriggerTime():0L)
+            .put("armed",armed)
+            .put("reminderAllowed",nm.areNotificationsEnabled() && nm.getNotificationChannel(ReminderReceiver.CHANNEL).getImportance()!=NotificationManager.IMPORTANCE_NONE)
             .put("battery",getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()))
             .put("restricted",Build.VERSION.SDK_INT>=28 && getSystemService(ActivityManager.class).isBackgroundRestricted())
             .put("pin",book.store.getBoolean("pin",true))
@@ -80,6 +84,9 @@ public final class MainActivity extends FlutterActivity {
             switch(call.method) {
                 case "state": break;
                 case "save": book.save(new JSONObject((String)call.arguments));break;
+                case "skip": book.skip((int)call.arguments,false);break;
+                case "undoSkip": book.skip((int)call.arguments,true);break;
+                case "repair": book.restore(false);break;
                 case "delete": book.remove((int)call.arguments);break;
                 case "test": book.test(call.arguments==null?null:new JSONObject((String)call.arguments));break;
                 case "practice":
@@ -120,6 +127,8 @@ public final class MainActivity extends FlutterActivity {
                     if((boolean)call.arguments&&!Settings.canDrawOverlays(this))settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
                     break;
                 case "volume": settings(Settings.ACTION_SOUND_SETTINGS);break;
+                case "reminderSettings":
+                    startActivity(new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName()).putExtra(Settings.EXTRA_CHANNEL_ID,ReminderReceiver.CHANNEL));break;
                 case "notifications":
                     if(Build.VERSION.SDK_INT>=33 && !triedNotifications &&
                         checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) {
@@ -132,7 +141,7 @@ public final class MainActivity extends FlutterActivity {
             }
             result.success(state());
         } catch(SecurityException e) {result.error("access","请检查闹钟和通知权限",null);}
-        catch(Exception e) {result.error("alarm","操作未完成，请检查系统设置后重试",null);}
+        catch(Exception e) {result.error("alarm",e instanceof IllegalArgumentException ? e.getMessage() : "操作未完成，请检查系统设置后重试",null);}
     }
     @Override protected void onActivityResult(int code,int status,Intent data){
         super.onActivityResult(code,status,data);

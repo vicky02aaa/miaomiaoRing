@@ -38,6 +38,18 @@ void main() {
     await t.pumpAndSettle();
     Future<void> tap(String label) async {
       final f = find.text(label);
+      if (f.evaluate().isEmpty && find.byType(ListView).evaluate().isNotEmpty) {
+        await t.scrollUntilVisible(
+          f,
+          220,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView).last,
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+      }
       await t.ensureVisible(f);
       await t.pumpAndSettle();
       await t.tap(f);
@@ -45,6 +57,16 @@ void main() {
     }
 
     await tap('建议加入省电白名单');
+    await t.scrollUntilVisible(
+      find.textContaining('1月2日 07:30'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView).last,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.textContaining('1月2日 07:30'), findsOneWidget);
     await tap('建议加入省电白名单');
     expect(calls.last, 'battery');
@@ -52,16 +74,14 @@ void main() {
     await book.run('state');
     await t.pumpAndSettle();
     expect(book.warnPower, false);
-    await t.drag(find.byType(ListView).last, const Offset(0, -500));
-    await t.pumpAndSettle();
+
     await tap('常驻响铃卡片');
     expect(book.pin, false);
     await tap('常驻响铃卡片');
     expect(book.pin, true);
     await tap('允许常驻卡片');
     expect(calls.last, 'overlay');
-    await t.drag(find.byType(ListView).last, const Offset(0, -310));
-    await t.pumpAndSettle();
+
     await tap('解锁时后台自动打开');
     await tap('仅用通知');
     expect(calls.contains('autoOpen'), false);

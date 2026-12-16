@@ -17,7 +17,7 @@ class Delivery extends StatelessWidget {
         builder: (c) => AlertDialog(
           title: const Text('允许响铃时自动打开？'),
           content: const Text(
-            '手机解锁时，闹钟可以打断当前应用，直接进入所选小游戏或关闭页。需要在系统的「显示在其他应用上层」中选择「喵喵铃·晨起」并允许。此权限允许覆盖其他应用，喵喵铃用它显示响铃卡片或请求打开响铃页。也可以只使用悬浮通知。',
+            '手机解锁时，闹钟可以打断当前应用，直接进入所选小游戏或关闭页。需要在系统的「显示在其他应用上层」中选择「喵喵铃·稳定版」并允许。此权限允许覆盖其他应用，喵喵铃用它显示响铃卡片或请求打开响铃页。也可以只使用悬浮通知。',
           ),
           actions: [
             TextButton(
@@ -88,6 +88,46 @@ class Delivery extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
             children: [
+              group('闹钟健康检查', [
+                tile(
+                  Icons.fact_check_outlined,
+                  book.issues.isEmpty && !book.restricted && book.battery
+                      ? '基础权限正常'
+                      : '发现需检查的设置',
+                  '已开启且未到点的预约：${book.armed} 条。系统只公开全局最近一条闹钟，不能逐条确认厂商调度。',
+                  null,
+                  warn:
+                      book.issues.isNotEmpty ||
+                      book.restricted ||
+                      !book.battery,
+                ),
+                tile(
+                  Icons.refresh_rounded,
+                  '重新登记所有已开启的闹钟',
+                  '不修改闹钟规则，重新请求系统调度。',
+                  'repair',
+                ),
+                tile(
+                  Icons.notifications_outlined,
+                  book.reminderAllowed ? '提前提醒通知已启用' : '提前提醒通知已关闭',
+                  '独立于响铃通知，点按管理。',
+                  'reminderSettings',
+                  warn: !book.reminderAllowed,
+                ),
+                tile(
+                  Icons.volume_up_outlined,
+                  book.audible ? '系统闹钟音量正常' : '系统闹钟音量为零',
+                  '耳机模式受媒体音量和连接状态影响。',
+                  'volume',
+                  warn: !book.audible,
+                ),
+                tile(
+                  Icons.science_outlined,
+                  book.test == 0 ? '15 秒后台试响' : '试响已预约 · 点按取消',
+                  '预约后返回桌面、划掉后台卡片并锁屏。响铃后返回此页查看触发记录。',
+                  book.test == 0 ? 'test' : 'cancelTest',
+                ),
+              ]),
               group('系统级闹钟', [
                 tile(
                   Icons.alarm_rounded,
@@ -109,7 +149,7 @@ class Delivery extends StatelessWidget {
                   book.battery ? '已加入省电白名单' : '建议加入省电白名单',
                   book.battery
                       ? '当前已豁免 Android 电池优化。'
-                      : '点按后切换到「所有应用」，找到「喵喵铃·晨起」，选择「不优化」。可降低后台受限的风险，也可能增加耗电。',
+                      : '点按后切换到「所有应用」，找到「喵喵铃·稳定版」，选择「不优化」。可降低后台受限的风险，也可能增加耗电。',
                   'battery',
                   warn: !book.battery,
                 ),
@@ -153,7 +193,7 @@ class Delivery extends StatelessWidget {
                   tile(
                     Icons.push_pin_outlined,
                     '允许常驻卡片',
-                    '点按后选择喵喵铃·晨起，允许显示在其他应用上层。',
+                    '点按后选择喵喵铃·稳定版，允许显示在其他应用上层。',
                     'overlay',
                     warn: true,
                   ),
@@ -187,7 +227,7 @@ class Delivery extends StatelessWidget {
                   tile(
                     Icons.layers_outlined,
                     book.overlay ? '管理上层显示权限' : '去授权上层显示',
-                    book.overlay ? '关闭自动打开后，也可以在系统中撤销权限。' : '在系统列表中选择喵喵铃·晨起。',
+                    book.overlay ? '关闭自动打开后，也可以在系统中撤销权限。' : '在系统列表中选择喵喵铃·稳定版。',
                     'overlay',
                     warn: !book.overlay,
                   ),

@@ -90,7 +90,8 @@ String snoozeSummary(int minutes, int limit) => minutes == 0
 class Alarm {
   final int id, hour, minute, days, tone, snooze, at;
   final bool enabled, vibrate, snoozing, phones;
-  final String label;
+  final String label, mode, date, skip;
+  final int reminder;
   final List<WakeTask> tasks;
   final int limit, used, duration, fadeMode, ramp, hold;
   final bool shrink;
@@ -100,6 +101,10 @@ class Alarm {
     required this.minute,
     this.days = 0,
     this.label = '起床啦',
+    this.mode = 'weekly',
+    this.date = '',
+    this.skip = '',
+    this.reminder = 0,
     this.tone = 0,
     this.snooze = 5,
     this.tasks = const [],
@@ -143,6 +148,10 @@ class Alarm {
     enabled: a['enabled'],
     at: a['at'],
     label: a['label'],
+    mode: a['mode'] ?? 'weekly',
+    date: a['date'] ?? '',
+    skip: a['skip'] ?? '',
+    reminder: a['reminder'] ?? 0,
     snoozing: a['snoozing'] == true,
   );
   String encode([bool? on]) => jsonEncode({
@@ -150,6 +159,10 @@ class Alarm {
     'hour': hour,
     'minute': minute,
     'days': days,
+    'mode': mode,
+    'date': date,
+    'skip': skip,
+    'reminder': reminder,
     'label': label,
     'tone': tone,
     'snooze': snooze,
@@ -164,6 +177,20 @@ class Alarm {
     'vibrate': vibrate,
     'enabled': on ?? enabled,
   });
+  bool skipPending(DateTime now) {
+    final d = DateTime.tryParse(skip);
+    return d != null &&
+        DateTime(d.year, d.month, d.day, hour, minute).isAfter(now);
+  }
+
+  bool get repeats =>
+      mode == 'workday' || mode == 'restday' || (mode == 'weekly' && days != 0);
+  String get rule => switch (mode) {
+    'date' => date,
+    'workday' => '中国大陆工作日',
+    'restday' => '中国大陆休息日',
+    _ => cycle(days),
+  };
   String get time => hm(hour, minute);
   DateTime get next => DateTime.fromMillisecondsSinceEpoch(at);
 }
@@ -193,7 +220,8 @@ class Book extends ChangeNotifier {
       hidePower = false;
   int systemAt = 0, arrived = 0, due = 0;
   String stage = '';
-  bool pin = true;
+  bool pin = true, reminderAllowed = true;
+  int armed = 0;
   bool get warnPower => !hidePower && (!battery || restricted);
   bool exact = true,
       notifications = true,
@@ -235,6 +263,8 @@ class Book extends ChangeNotifier {
       battery = r['battery'] ?? true;
       restricted = r['restricted'] ?? false;
       pin = r['pin'] ?? true;
+      armed = r['armed'] ?? 0;
+      reminderAllowed = r['reminderAllowed'] ?? true;
       arrived = r['arrived'] ?? 0;
       due = r['due'] ?? 0;
       stage = r['stage'] ?? '';

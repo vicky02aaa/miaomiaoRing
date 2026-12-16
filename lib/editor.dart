@@ -22,6 +22,8 @@ class _EditorState extends State<Editor> {
   late bool shrink;
   late List<WakeTask> tasks;
   bool busy = false;
+  late String mode, date;
+  late int reminder;
   late TextEditingController label;
   late FixedExtentScrollController hours, minutes;
   @override
@@ -37,6 +39,9 @@ class _EditorState extends State<Editor> {
     hour = a.hour;
     minute = a.minute;
     days = a.days;
+    mode = a.mode;
+    date = a.date;
+    reminder = a.reminder;
     tone = a.tone;
     phones = a.phones;
     snooze = a.snooze;
@@ -67,6 +72,9 @@ class _EditorState extends State<Editor> {
     hour: hour,
     minute: minute,
     days: days,
+    mode: mode,
+    date: date,
+    reminder: reminder,
     tone: tone,
     phones: phones,
     snooze: snooze,
@@ -123,6 +131,20 @@ class _EditorState extends State<Editor> {
   Future<void> save() async {
     if (busy) return;
     FocusScope.of(context).unfocus();
+    if (mode == 'date') {
+      final d = DateTime.tryParse(date);
+      if (d == null ||
+          !DateTime(
+            d.year,
+            d.month,
+            d.day,
+            hour,
+            minute,
+          ).isAfter(DateTime.now())) {
+        tip('请选择未来的日期和响铃时间');
+        return;
+      }
+    }
     if (!await widget.book.allowed(context) || !mounted) return;
     setState(() => busy = true);
     final a = makeAlarm(tasks);
@@ -407,7 +429,13 @@ class _EditorState extends State<Editor> {
                       const SizedBox(width: 20),
                       Expanded(
                         child: Text(
-                          cycle(days),
+                          mode == "weekly"
+                              ? cycle(days)
+                              : mode == "date"
+                              ? date
+                              : mode == "workday"
+                              ? "工作日"
+                              : "休息日",
                           textAlign: TextAlign.end,
                           style: TextStyle(color: s.primary),
                         ),
@@ -415,48 +443,147 @@ class _EditorState extends State<Editor> {
                     ],
                   ),
                 ),
-                Row(
-                  children: [
-                    for (int i = 0; i < 7; i++)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: SizedBox(
-                            height: 44,
-                            child: choice(
-                              week[i],
-                              days & (1 << i) != 0,
-                              () => setState(() => days ^= 1 << i),
+                if (mode == "weekly")
+                  Row(
+                    children: [
+                      for (int i = 0; i < 7; i++)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: SizedBox(
+                              height: 44,
+                              child: choice(
+                                week[i],
+                                days & (1 << i) != 0,
+                                () => setState(() => days ^= 1 << i),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    for (final pair in {
-                      0: '仅一次',
-                      31: '周一至五',
-                      96: '周末',
-                      127: '每天',
-                    }.entries)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: SizedBox(
-                            height: 39,
-                            child: choice(
-                              pair.value,
-                              pair.key == days,
-                              () => setState(() => days = pair.key),
+                if (mode == "weekly")
+                  Row(
+                    children: [
+                      for (final pair in {
+                        0: '仅一次',
+                        31: '周一至五',
+                        96: '周末',
+                        127: '每天',
+                      }.entries)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: SizedBox(
+                              height: 39,
+                              child: choice(
+                                pair.value,
+                                pair.key == days,
+                                () => setState(() => days = pair.key),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
+                const SizedBox(height: 12),
+                group([
+                  ListTile(
+                    title: const Text('日期规则'),
+                    subtitle: Text(
+                      mode == 'weekly'
+                          ? '按星期重复或仅一次'
+                          : mode == 'date'
+                          ? '指定日期 · $date'
+                          : '中国大陆法定放假及调休',
+                    ),
+                    trailing: DropdownButton<String>(
+                      value: mode,
+                      items: const [
+                        DropdownMenuItem(value: 'weekly', child: Text('按星期')),
+                        DropdownMenuItem(value: 'date', child: Text('指定日期')),
+                        DropdownMenuItem(value: 'workday', child: Text('工作日')),
+                        DropdownMenuItem(value: 'restday', child: Text('休息日')),
+                      ],
+                      onChanged: (v) async {
+                        if (v == null) return;
+                        if (v == 'date') {
+                          final now = DateTime.now();
+                          final today = DateTime(now.year, now.month, now.day);
+                          final old = DateTime.tryParse(date);
+                          final d = await showDatePicker(
+                            context: context,
+                            initialDate:
+                                old != null &&
+                                    !old.isBefore(today) &&
+                                    old.year <= now.year + 10
+                                ? old
+                                : today,
+                            firstDate: today,
+                            lastDate: DateTime(now.year + 10, 12, 31),
+                          );
+                          if (d == null || !mounted) return;
+                          setState(() {
+                            date = '${d.year}-${two(d.month)}-${two(d.day)}';
+                            mode = v;
+                          });
+                        } else {
+                          setState(() => mode = v);
+                        }
+                      },
+                    ),
+                  ),
+                  if (mode == 'date')
+                    ListTile(
+                      title: const Text('更改响铃日期'),
+                      subtitle: Text(date),
+                      trailing: const Icon(Icons.calendar_month),
+                      onTap: () async {
+                        final now = DateTime.now();
+                        final today = DateTime(now.year, now.month, now.day);
+                        final old = DateTime.tryParse(date);
+                        final d = await showDatePicker(
+                          context: context,
+                          initialDate:
+                              old != null &&
+                                  !old.isBefore(today) &&
+                                  old.year <= now.year + 10
+                              ? old
+                              : today,
+                          firstDate: today,
+                          lastDate: DateTime(now.year + 10, 12, 31),
+                        );
+                        if (d != null && mounted)
+                          setState(
+                            () => date =
+                                '${d.year}-${two(d.month)}-${two(d.day)}',
+                          );
+                      },
+                    ),
+                  if (mode == 'workday' || mode == 'restday')
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Text('内置 2026–2027 年官方安排。其他年份按周一至五为工作日，后续需更新日历。'),
+                    ),
+                  ListTile(
+                    title: const Text('响铃前提醒'),
+                    subtitle: const Text('独立通知，省电模式下可能延迟'),
+                    trailing: DropdownButton<int>(
+                      value: reminder,
+                      items: [
+                        for (final n in [0, 5, 10, 15, 30, 60])
+                          DropdownMenuItem(
+                            value: n,
+                            child: Text(n == 0 ? '关闭' : '提前 $n 分钟'),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => reminder = v);
+                      },
+                    ),
+                  ),
+                ]),
                 const SizedBox(height: 16),
                 group([
                   ListTile(

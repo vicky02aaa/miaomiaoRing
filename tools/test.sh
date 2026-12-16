@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
-javac -encoding UTF-8 -d "$out" android/app/src/main/java/app/miaomiaoling/alarm/Schedule.java test/ScheduleTest.java
+javac -encoding UTF-8 -d "$out" android/app/src/main/java/app/miaomiaoling/alarm/Schedule.java android/app/src/main/java/app/miaomiaoling/alarm/ChinaCalendar.java test/ScheduleTest.java
 java -cp "$out" ScheduleTest
 j=android/app/src/main/java/app/miaomiaoling/alarm
 if test -n "${JSON_JAR:-}"; then

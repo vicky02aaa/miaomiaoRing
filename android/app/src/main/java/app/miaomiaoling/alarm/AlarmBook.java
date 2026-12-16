@@ -4,7 +4,7 @@ import android.app.*;
 import android.content.*;
 import android.os.Build;
 import org.json.*;
-import java.time.ZoneId;
+import java.time.*;
 import java.util.*;
 
 // 所有读写在主线程完成。每条闹钟以 id 标识，at 用来识别编辑前已投递的旧事件。
@@ -53,7 +53,27 @@ final class AlarmBook {
         return PendingIntent.getBroadcast(app,id,i,PendingIntent.FLAG_IMMUTABLE |
                 (create?PendingIntent.FLAG_UPDATE_CURRENT:PendingIntent.FLAG_NO_CREATE));
     }
+    private PendingIntent reminder(int id,long at,boolean create){
+        return PendingIntent.getBroadcast(app,id,new Intent(app,ReminderReceiver.class)
+            .putExtra("id",id).putExtra("at",at),PendingIntent.FLAG_IMMUTABLE |
+            (create?PendingIntent.FLAG_UPDATE_CURRENT:PendingIntent.FLAG_NO_CREATE));
+    }
+    private void cancelReminder(int id){
+        PendingIntent p=reminder(id,0,false);
+        if(p!=null){manager.cancel(p);p.cancel();}
+        app.getSystemService(NotificationManager.class).cancel("reminder",id);
+    }
+    private void armReminder(JSONObject a,long at){
+        int id=a.optInt("id");
+        cancelReminder(id);
+        long when=at-a.optInt("reminder")*60000L;
+        if(id==0 || a.optInt("reminder")<=0 || a.optBoolean("snoozing") || when<=System.currentTimeMillis())return;
+        // 提前提醒可延迟，优先保障真实的 setAlarmClock 不受空闲模式配额竞争。
+        try{manager.setExact(AlarmManager.RTC_WAKEUP,when,reminder(id,at,true));}
+        catch(RuntimeException e){android.util.Log.w("Meow","提前提醒排期失败",e);}
+    }
     private void cancel(int id) {
+        cancelReminder(id);
         PendingIntent primary=broadcast(id,0,false);
         if(primary!=null){manager.cancel(primary);primary.cancel();}
         PendingIntent op = operation(id, 0, false);
@@ -71,13 +91,29 @@ final class AlarmBook {
     }
     private long next(JSONObject a, long now) throws JSONException {
         return Schedule.next(a.getInt("hour"), a.getInt("minute"), a.getInt("days"),
-            now, ZoneId.systemDefault());
+            a.optString("mode","weekly"),a.optString("date"),a.optString("skip"),now, ZoneId.systemDefault());
     }
+    private boolean repeats(JSONObject a){return Schedule.repeats(a.optInt("days"),a.optString("mode","weekly"));}
     private void apply(JSONObject a, long at) throws JSONException {
         int id = a.getInt("id");
-        if (at>0) arm(id,at); else cancel(id);
+        JSONObject previous=get(id);
         a.put("at",at).put("enabled",at>0);
+        // 先同步持久化，避免系统投递时仍读取到旧预约。登记失败时尽力恢复旧记录。
         write(a);
+        try {
+            if(at>0){arm(id,at);armReminder(a,at);}else cancel(id);
+        }catch(RuntimeException error){
+            if(previous==null){remove(id);}
+            else {
+                write(previous);
+                try{
+                    if(previous.optBoolean("enabled") && previous.optLong("at")>0){
+                        arm(id,previous.getLong("at"));armReminder(previous,previous.getLong("at"));
+                    }else cancel(id);
+                }catch(RuntimeException ignored){}
+            }
+            throw error;
+        }
     }
     void save(JSONObject a) throws JSONException {
         if (a.optInt("id")<=0) {
@@ -86,7 +122,28 @@ final class AlarmBook {
             a.put("id",id);
         }
         a.put("snoozing",false).put("used",0).put("revision",UUID.randomUUID().toString());
-        apply(a,a.getBoolean("enabled") ? next(a,System.currentTimeMillis()) : 0);
+        long at=a.getBoolean("enabled")?next(a,System.currentTimeMillis()):0;
+        if(a.getBoolean("enabled") && at==0)throw new IllegalArgumentException("指定日期和时间已经过去");
+        apply(a,at);
+    }
+    private boolean skipPending(JSONObject a,long now){
+        String date=a.optString("skip");
+        return !date.isEmpty() && LocalDate.parse(date).atTime(a.optInt("hour"),a.optInt("minute"))
+            .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()>now;
+    }
+    void skip(int id,boolean undo) throws JSONException {
+        JSONObject a=get(id);
+        long now=System.currentTimeMillis();
+        if(a==null || !a.optBoolean("enabled") || a.optBoolean("snoozing") || !repeats(a))
+            throw new IllegalArgumentException("仅支持已开启的重复闹钟");
+        if(undo)a.remove("skip");
+        else{
+            if(skipPending(a,now))throw new IllegalArgumentException("已跳过一次");
+            if(a.optLong("at")<=now)throw new IllegalArgumentException("闹钟已到点");
+            a.put("skip",Instant.ofEpochMilli(a.getLong("at")).atZone(ZoneId.systemDefault()).toLocalDate().toString());
+        }
+        a.put("revision",UUID.randomUUID().toString());
+        apply(a,next(a,now));
     }
     void remove(int id) {
         cancel(id);
@@ -96,7 +153,7 @@ final class AlarmBook {
     void test(JSONObject sample) throws JSONException {
         JSONObject a=sample==null?new JSONObject().put("label","试响成功").put("tone",0)
             .put("vibrate",true):new JSONObject(sample.toString());
-        a.put("id",0).put("days",0).put("snooze",0).put("duration",1).put("used",0);
+        a.put("id",0).put("mode","weekly").put("reminder",0).put("days",0).put("snooze",0).put("duration",1).put("used",0);
         apply(a,System.currentTimeMillis()+15000);
     }
 
@@ -108,15 +165,15 @@ final class AlarmBook {
         try{
         if(id==0) remove(id);
         else {
-            a.put("snoozing",false).put("used",0);
+            a.put("snoozing",false).put("used",0).remove("skip");
             long after=Math.max(System.currentTimeMillis(),at);
-            apply(a,a.getInt("days")==0 ? 0 : next(a,after));
+            apply(a,!repeats(a) ? 0 : next(a,after));
         }
         }catch(JSONException|RuntimeException e){
             android.util.Log.e("Meow","后续排期失败，本次继续响铃",e);
             // 防止本轮备用入口重复响铃。保留重复任务的下次时间，供恢复时重新登记。
             long future=0;
-            try{if(a.optInt("days")!=0)future=next(a,Math.max(at,System.currentTimeMillis()));}
+            try{if(repeats(a))future=next(a,Math.max(at,System.currentTimeMillis()));}
             catch(Exception ignored){}
             a.put("at",future).put("enabled",future>0);
             store.edit().putString("a"+id,a.toString()).apply();
@@ -138,22 +195,28 @@ final class AlarmBook {
         long now=System.currentTimeMillis();
         for(JSONObject a:all()) {
             if(!a.optBoolean("enabled")) continue;
+            try {
             int id=a.getInt("id");
             long at=a.getLong("at");
             if(id==0) {
                 if(at<now-60000) remove(0); else if(at<=now)apply(a,now+1000);else arm(id,at);
                 continue;
             }
-            if(!a.optBoolean("snoozing") && (zoneChanged || a.getInt("days")!=0) &&
+            if(!a.optBoolean("snoozing") && (zoneChanged || repeats(a) || "date".equals(a.optString("mode"))) &&
                     (at>now || now-at>60000)) at=next(a,now);
             if(at<=now) {
-                if(now-at<=60000) at=now+1500;
+                if(at>0 && now-at<=60000) at=now+1500;
                 else {
                     a.put("snoozing",false).put("used",0);
-                    at=a.getInt("days")==0 ? 0 : next(a,now);
+                    at=!repeats(a) ? 0 : next(a,now);
                 }
             }
+            if(!skipPending(a,now))a.remove("skip");
             apply(a,at);
+            }catch(JSONException|RuntimeException error){
+                android.util.Log.e("Meow","单条闹钟恢复失败 "+a.optInt("id"),error);
+                trace("闹钟登记失败，请检查权限并重新登记",a.optLong("at"));
+            }
         }
     }
 }

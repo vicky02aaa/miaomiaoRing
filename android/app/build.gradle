@@ -14,7 +14,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId "app.miaomiaoling.alarm.rise"
+        applicationId "app.miaomiaoling.alarm.stable"
         minSdk 26
         targetSdk 36
         versionCode flutter.versionCode
@@ -31,12 +31,19 @@ android {
         }
     }
     buildTypes {
+        debug { applicationIdSuffix ".debug" }
         release {
-            // 内测默认使用本机调试证书。正式发布前通过 key.properties 指定自有证书。
-            signingConfig = keyFile.exists() ? signingConfigs.privateRelease : signingConfigs.debug
+            // 发布包必须使用长期证书，禁止静默回退到每次变化的调试签名。
+            if (keyFile.exists()) signingConfig = signingConfigs.privateRelease
             minifyEnabled false
             shrinkResources false
         }
     }
 }
 flutter { source '../..' }
+
+gradle.taskGraph.whenReady { graph ->
+    if (!keyFile.exists() && graph.allTasks.any { it.path.startsWith(":app:") && it.name.toLowerCase().contains("release") && (it.name.startsWith("package") || it.name.startsWith("bundle") || it.name.startsWith("assemble")) }) {
+        throw new GradleException("Release requires private android/key.properties; use debug for development.")
+    }
+}

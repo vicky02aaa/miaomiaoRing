@@ -2,7 +2,7 @@
 # 测试专用手机运行。需已安装并授权、解锁，音量适中，首页无正在试响或等待响铃的任务。
 # 只清理后台进程，禁止改用 force-stop，后者会撤销系统预约。
 set -eu
-pkg=app.miaomiaoling.alarm.rise
+pkg=app.miaomiaoling.alarm.stable
 adb shell am start -W -n "$pkg/app.miaomiaoling.alarm.MainActivity" >/dev/null
 sleep 2
 point=$(adb exec-out uiautomator dump /dev/tty | python3 -c '

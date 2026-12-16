@@ -16,3 +16,6 @@ android/key.properties
 
 .cxx/
 .externalNativeBuild/
+
+*.p12
+*.pfx

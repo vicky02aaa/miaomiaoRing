@@ -62,6 +62,16 @@ void main() {
     await tap(find.text('07:00').last);
     expect(find.text('新建闹钟'), findsOneWidget);
     await tap(find.text('周一至五'));
+    await t.scrollUntilVisible(
+      find.byType(TextField),
+      250,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView).last,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await t.enterText(find.byType(TextField), '早课');
     await tap(find.text('保存并开启'));
     expect(book.alarms.single.days, 31);

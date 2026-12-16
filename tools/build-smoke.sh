@@ -1,5 +1,5 @@
 #!/bin/bash
-# 使用与内测应用相同的本地调试证书构建单独的设备测试 APK。
+# 使用与发行应用相同的长期证书构建单独的设备测试 APK。
 set -eu
 cd "$(dirname "$0")/.."
 export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
@@ -12,5 +12,8 @@ d8 --min-api 26 --lib "$api" --classpath "$classes" --output "$out/dex" "$out"/j
 aapt2 link -I "$api" --manifest test/android/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 36 -o "$out/plain.apk"
 zip -qj "$out/plain.apk" "$out/dex/classes.dex"
 zipalign -f 4 "$out/plain.apk" "$out/aligned.apk"
-key="${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore"
-apksigner sign --ks "$key" --ks-pass pass:android --ks-key-alias androiddebugkey --out "$out/smoke.apk" "$out/aligned.apk"
+prop() { sed -n "s/^$1=//p" android/key.properties; }
+test -s android/key.properties || { echo "缺少发行签名配置"; exit 1; }
+export MEOW_STORE_PASSWORD="$(prop storePassword)" MEOW_KEY_PASSWORD="$(prop keyPassword)"
+apksigner sign --ks "$(prop storeFile)" --ks-pass env:MEOW_STORE_PASSWORD --key-pass env:MEOW_KEY_PASSWORD --ks-key-alias "$(prop keyAlias)" --out "$out/smoke.apk" "$out/aligned.apk"
+unset MEOW_STORE_PASSWORD MEOW_KEY_PASSWORD

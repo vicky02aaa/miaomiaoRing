@@ -287,7 +287,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       Text(
                         a.snoozing
                             ? '贪睡至 ${hm(a.next.hour, a.next.minute)}'
-                            : '${cycle(a.days)}  ·  ${a.phones ? "耳机 · " : ""}${book.soundName(a.tone)}',
+                            : '${a.rule}  ·  ${a.phones ? "耳机 · " : ""}${book.soundName(a.tone)}',
                         style: TextStyle(
                           fontSize: 13,
                           color: a.snoozing ? s.primary : s.onSurfaceVariant,
@@ -325,6 +325,26 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 ),
                               ),
                             ],
+                          ),
+                        ),
+                      if (a.enabled && a.repeats && !a.snoozing)
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 36),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () async {
+                            final today = DateTime.now();
+                            final pending = a.skipPending(today);
+                            if (await book.run(
+                              pending ? 'undoSkip' : 'skip',
+                              a.id,
+                            ))
+                              tip(pending ? '已恢复下一次闹钟' : '已跳过一次，之后仍会响铃');
+                          },
+                          child: Text(
+                            a.skipPending(now) ? '已跳过 ${a.skip} · 撤销' : '跳过下一次',
                           ),
                         ),
                       if (a.snoozing && a.limit >= 0)
@@ -680,7 +700,7 @@ class Preferences extends StatelessWidget {
               ),
               Center(
                 child: Text(
-                  '喵喵铃  0.4.0',
+                  '喵喵铃  0.4.1',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),
