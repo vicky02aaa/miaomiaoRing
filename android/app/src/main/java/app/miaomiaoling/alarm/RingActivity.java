@@ -23,7 +23,20 @@ public class RingActivity extends Activity implements SensorEventListener {
     private AlertDialog dialog;
     private boolean practice,resumed,dark,showing;
     private int ink,muted,accent,card;
-    private static final int PEACH=0xFFFFDFC4,RED=0xFFB9422A;
+    private int PEACH,RED,portrait;
+    private boolean animateCat;
+    private ImageView companion(){
+        ImageView cat=new ImageView(this);
+        cat.setImageResource(portrait);
+        if(animateCat){
+            android.view.animation.TranslateAnimation bob=new android.view.animation.TranslateAnimation(0,0,0,-dp(5));
+            bob.setDuration(1300);
+            bob.setRepeatMode(android.view.animation.Animation.REVERSE);
+            bob.setRepeatCount(android.view.animation.Animation.INFINITE);
+            cat.startAnimation(bob);
+        }
+        return cat;
+    }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private LinearLayout col(){
         LinearLayout l=new LinearLayout(this);
@@ -115,14 +128,20 @@ public class RingActivity extends Activity implements SensorEventListener {
         if(!current()||!resumed)return;
         reset();
         JSONObject a=session.alarm;
-        int mode=new AlarmBook(this).store.getInt("theme",0);
+        android.content.SharedPreferences pref=new AlarmBook(this).store;
+        int mode=pref.getInt("theme",0);
+        int garden=Math.min(2,Math.max(0,pref.getInt("garden",0)));
+        portrait=new int[]{R.drawable.friend0,R.drawable.friend1,R.drawable.friend2}[Math.min(2,Math.max(0,pref.getInt("cat",0)))];
+        animateCat=pref.getBoolean("motion",true)&&android.animation.ValueAnimator.areAnimatorsEnabled();
+        PEACH=new int[]{0xFFFFDFC4,0xFFBFEFDD,0xFFE6DAFF}[garden];
+        RED=new int[]{0xFFBC4528,0xFF11705E,0xFF6951A7}[garden];
         dark=mode==2 || (mode==0&&(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES);
         ink=dark?0xFFFFF5E9:0xFF3B2B2A;muted=dark?0xFFD5C9D2:0xFF755E57;
-        accent=dark?0xFFFFBA97:RED;card=dark?0xFF393440:0xFFFFFEFA;
+        accent=dark?new int[]{0xFFFFAA87,0xFF80E2C6,0xFFC8B6FF}[garden]:RED;card=dark?0xFF393440:0xFFFFFEFA;
         getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         LinearLayout root=col();root.setFitsSystemWindows(true);
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                dark?new int[]{0xFF312C41,0xFF191922}:new int[]{0xFFFFE6C9,0xFFFFF8F0}));
+                dark?new int[]{new int[]{0xFF312C41,0xFF153932,0xFF392D56}[garden],0xFF191922}:new int[]{PEACH,0xFFFFFEFA}));
         LinearLayout inner=col();inner.setPadding(dp(18),dp(12),dp(18),dp(10));
         root.addView(inner,new LinearLayout.LayoutParams(Math.min(getResources().getDisplayMetrics().widthPixels,dp(520)),-1));
         ScrollView scroller=new ScrollView(this);scroller.setFillViewport(true);
@@ -143,8 +162,8 @@ public class RingActivity extends Activity implements SensorEventListener {
                 clock.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
                 add(content,clock,8);
             }
-            ImageView cat=new ImageView(this);cat.setImageResource(R.drawable.cat);
-            LinearLayout.LayoutParams pic=new LinearLayout.LayoutParams(dp(124),dp(124));
+            ImageView cat=companion();
+            LinearLayout.LayoutParams pic=new LinearLayout.LayoutParams(dp(198),dp(118));
             pic.setMargins(0,dp(16),0,dp(12));content.addView(cat,pic);
             add(content,text(practice?"全部完成！":title,25,ink,true),10);
             if(practice)add(content,text("练习结束，闹钟设置没有变化",14,muted,false),10);
@@ -209,8 +228,8 @@ public class RingActivity extends Activity implements SensorEventListener {
             if(ch.done())ui.post(()->{if(current()&&ch==session.active)advance();});
             else dial.next();
         }else{
-            ImageView cat=new ImageView(this);cat.setImageResource(R.drawable.cat);
-            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(96),dp(96));p.topMargin=dp(18);holder.addView(cat,p);
+            ImageView cat=companion();
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(151),dp(90));p.topMargin=dp(18);holder.addView(cat,p);
             Sensor sensor=sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             if(sensor==null || !sensors.registerListener(this,sensor,SensorManager.SENSOR_DELAY_GAME))
                 hint.setText("未检测到加速度传感器");

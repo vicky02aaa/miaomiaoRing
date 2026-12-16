@@ -12,21 +12,25 @@ void main() {
   book.run('state');
 }
 
-ThemeData palette(bool dark) {
+ThemeData palette(bool dark, [int garden = 0]) {
   final s =
       ColorScheme.fromSeed(
-        seedColor: const Color(0xffd45e3d),
+        seedColor: dayColors[garden],
         brightness: dark ? Brightness.dark : Brightness.light,
       ).copyWith(
-        primary: dark ? const Color(0xffffaa87) : const Color(0xffbc4528),
-        onPrimary: dark ? const Color(0xff4a2016) : Colors.white,
+        primary: dark ? nightColors[garden] : dayColors[garden],
+        onPrimary: dark ? const Color(0xff211d29) : Colors.white,
         surface: dark ? const Color(0xff292832) : const Color(0xfffffefd),
         onSurface: dark ? const Color(0xfffff5ea) : const Color(0xff362c2c),
         onSurfaceVariant: dark
             ? const Color(0xffc8bfc6)
             : const Color(0xff796866),
       );
-  final canvas = dark ? const Color(0xff191922) : const Color(0xfffaf6f0);
+  final canvas = Color(
+    (dark
+        ? const [0xff191922, 0xff102320, 0xff1b1827]
+        : const [0xfffaf6f0, 0xfff0f8f5, 0xfff7f4fc])[garden],
+  );
   return ThemeData(
     useMaterial3: true,
     colorScheme: s,
@@ -64,8 +68,8 @@ class Meow extends StatelessWidget {
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: palette(false),
-      darkTheme: palette(true),
+      theme: palette(false, book.garden),
+      darkTheme: palette(true, book.garden),
       themeMode: ThemeMode.values[book.theme],
       home: Home(book),
     ),
@@ -164,8 +168,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         : left(a.at, now);
     return ClipRRect(
       borderRadius: BorderRadius.circular(28),
-      child: CustomPaint(
-        painter: Sunrise(dark),
+      child: CatScene(
+        dark,
+        book.cat,
+        book.garden,
+        book.motion,
         child: SizedBox(
           height: 175,
           child: Row(
@@ -360,6 +367,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       ),
                       const Spacer(),
                       IconButton(
+                        tooltip: '猫咪与主题',
+                        icon: const Icon(Icons.palette_outlined),
+                        onPressed: () => openStyle(context, book),
+                      ),
+                      IconButton(
                         tooltip: '设置',
                         onPressed: settings,
                         icon: const Icon(Icons.settings_outlined),
@@ -543,6 +555,12 @@ class Preferences extends StatelessWidget {
               title('外观与响铃'),
               block([
                 ListTile(
+                  leading: const Icon(Icons.palette_outlined),
+                  title: const Text('猫咪与主题'),
+                  subtitle: Text('${cats[book.cat]} · ${gardens[book.garden]}'),
+                  onTap: () => openStyle(context, book),
+                ),
+                ListTile(
                   leading: const Icon(Icons.tonality_rounded),
                   title: const Text('主题'),
                   trailing: DropdownButtonHideUnderline(
@@ -610,7 +628,7 @@ class Preferences extends StatelessWidget {
               ),
               Center(
                 child: Text(
-                  '喵喵铃  0.2.0',
+                  '喵喵铃  0.3.0',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),
@@ -620,4 +638,228 @@ class Preferences extends StatelessWidget {
       ),
     );
   }
+}
+
+// 先在独立的主题中试搭，点击应用后一次写入。
+Future<void> openStyle(BuildContext context, Book book) async {
+  int cat = book.cat, garden = book.garden, mode = book.theme;
+  bool motion = book.motion;
+  await Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) {
+          final dark = mode == 0
+              ? MediaQuery.platformBrightnessOf(ctx) == Brightness.dark
+              : mode == 2;
+          final theme = palette(dark, garden);
+          Widget heading(String label) => Padding(
+            padding: const EdgeInsets.only(top: 18, bottom: 8),
+            child: Text(
+              label,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          );
+          Widget choices(
+            List<String> labels,
+            int current,
+            ValueChanged<int> change,
+          ) => Wrap(
+            spacing: 8,
+            children: [
+              for (int i = 0; i < labels.length; i++)
+                ChoiceChip(
+                  showCheckmark: labels != gardens,
+                  avatar: labels == gardens
+                      ? CircleAvatar(
+                          backgroundColor: (dark ? nightColors : dayColors)[i],
+                          child: current == i
+                              ? Icon(
+                                  Icons.check,
+                                  size: 14,
+                                  color: theme.colorScheme.onPrimary,
+                                )
+                              : null,
+                        )
+                      : null,
+                  label: Text(labels[i]),
+                  selected: current == i,
+                  onSelected: (_) => set(() => change(i)),
+                ),
+            ],
+          );
+          return Theme(
+            data: theme,
+            child: Scaffold(
+              appBar: AppBar(title: const Text('猫咪与主题')),
+              body: SafeArea(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 540),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: ListView(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(24),
+                                child: CatScene(
+                                  dark,
+                                  cat,
+                                  garden,
+                                  motion,
+                                  child: SizedBox(
+                                    height: 160,
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: FractionallySizedBox(
+                                        widthFactor: .51,
+                                        child: Padding(
+                                          padding: const EdgeInsets.only(
+                                            left: 16,
+                                          ),
+                                          child: DefaultTextStyle(
+                                            style: TextStyle(
+                                              color: dark
+                                                  ? Colors.white
+                                                  : const Color(0xff392d36),
+                                            ),
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  cats[cat],
+                                                  style: const TextStyle(
+                                                    fontSize: 26,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 5),
+                                                Text(coats[cat]),
+                                                if (motion &&
+                                                    !MediaQuery.disableAnimationsOf(
+                                                      ctx,
+                                                    ))
+                                                  const Padding(
+                                                    padding: EdgeInsets.only(
+                                                      top: 10,
+                                                    ),
+                                                    child: Text(
+                                                      '轻触猫咪互动',
+                                                      style: TextStyle(
+                                                        fontSize: 12,
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              heading('唤醒伙伴'),
+                              Row(
+                                children: [
+                                  for (int i = 0; i < 3; i++)
+                                    Expanded(
+                                      child: Semantics(
+                                        selected: cat == i,
+                                        button: true,
+                                        child: Card(
+                                          elevation: 0,
+                                          clipBehavior: Clip.antiAlias,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                            side: BorderSide(
+                                              color: cat == i
+                                                  ? theme.colorScheme.primary
+                                                  : Colors.transparent,
+                                              width: 2,
+                                            ),
+                                          ),
+                                          child: InkWell(
+                                            onTap: () => set(() => cat = i),
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 9,
+                                                  ),
+                                              child: Column(
+                                                children: [
+                                                  CustomPaint(
+                                                    painter: Sunrise(
+                                                      dark,
+                                                      cat: i,
+                                                      portrait: true,
+                                                    ),
+                                                    size: const Size(70, 42),
+                                                  ),
+                                                  Text(cats[i]),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              heading('场景配色'),
+                              choices(gardens, garden, (i) => garden = i),
+                              heading('显示模式'),
+                              choices(themes, mode, (i) => mode = i),
+                              SwitchListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: const Text('猫咪动画'),
+                                subtitle: Text(
+                                  MediaQuery.disableAnimationsOf(ctx)
+                                      ? '系统已启用减少动画'
+                                      : '首页互动和响铃时的动作',
+                                ),
+                                value: motion,
+                                onChanged: (v) => set(() => motion = v),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: () async {
+                                if (await book.run('style', {
+                                      'cat': cat,
+                                      'garden': garden,
+                                      'theme': mode,
+                                      'motion': motion,
+                                    }) &&
+                                    ctx.mounted)
+                                  Navigator.pop(ctx);
+                              },
+                              child: const Text('应用外观'),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
 }

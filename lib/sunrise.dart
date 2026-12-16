@@ -1,26 +1,141 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+
+const cats = ['团子', '薄荷', '星豆'];
+const coats = ['爱晒太阳的三花猫', '头顶新芽的白猫', '戴星星的蓝灰猫'];
+const gardens = ['蜜桃晨光', '薄荷山谷', '星糖暮色'];
+const dayColors = [Color(0xffbc4528), Color(0xff11705e), Color(0xff6951a7)];
+const nightColors = [Color(0xffffaa87), Color(0xff80e2c6), Color(0xffc8b6ff)];
+
+// 间歇播放，离开页面或者系统要求减少动态效果时暂停。
+class CatScene extends StatefulWidget {
+  final bool dark, motion;
+  final int cat, garden;
+  final Widget child;
+  const CatScene(
+    this.dark,
+    this.cat,
+    this.garden,
+    this.motion, {
+    super.key,
+    required this.child,
+  });
+  @override
+  State<CatScene> createState() => _CatSceneState();
+}
+
+class _CatSceneState extends State<CatScene>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2800),
+  );
+  Timer? timer;
+  bool get enabled =>
+      widget.motion &&
+      !MediaQuery.disableAnimationsOf(context) &&
+      TickerMode.of(context);
+  void sync() {
+    timer?.cancel();
+    if (!enabled) {
+      controller.reset();
+      return;
+    }
+    timer = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (!controller.isAnimating) controller.forward(from: 0);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    sync();
+  }
+
+  @override
+  void didUpdateWidget(CatScene old) {
+    super.didUpdateWidget(old);
+    if (old.motion != widget.motion) sync();
+    if (old.cat != widget.cat && enabled) controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: cats[widget.cat],
+    button: enabled,
+    child: GestureDetector(
+      onTap: enabled ? () => controller.forward(from: 0) : null,
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: controller,
+          child: widget.child,
+          builder: (context, child) => CustomPaint(
+            painter: Sunrise(
+              widget.dark,
+              cat: widget.cat,
+              garden: widget.garden,
+              phase: controller.value,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 // 将天空、卷尾和三花猫分层绘制，让不同屏幕上的猫保持相同比例。
 class Sunrise extends CustomPainter {
   final bool dark;
-  const Sunrise(this.dark);
+  final int cat, garden;
+  final double phase;
+  final bool portrait;
+  const Sunrise(
+    this.dark, {
+    this.cat = 0,
+    this.garden = 0,
+    this.phase = 0,
+    this.portrait = false,
+  });
   @override
   void paint(Canvas c, Size size) {
     final w = size.width, h = size.height;
     final area = Offset.zero & size;
-    final sky = dark
-        ? [const Color(0xff383557), const Color(0xff514361)]
-        : [const Color(0xffffdbbf), const Color(0xffffecd2)];
-    c.drawRect(
-      area,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: sky,
-        ).createShader(area),
-    );
+    final breath = math.pow(math.sin(math.pi * phase), 2).toDouble();
+    final sweep = math.sin(phase * math.pi * 4) * breath;
+    final s = portrait
+        ? math.min(w / 174, h / 104)
+        : math.min(w / 352, h / 168);
+    if (!portrait) {
+      final sky = garden == 1
+          ? (dark
+                ? [const Color(0xff173d42), const Color(0xff32605d)]
+                : [const Color(0xffbce8d7), const Color(0xffe6f6ce)])
+          : garden == 2
+          ? (dark
+                ? [const Color(0xff302e59), const Color(0xff554687)]
+                : [const Color(0xffded4ff), const Color(0xffffdbe9)])
+          : dark
+          ? [const Color(0xff383557), const Color(0xff514361)]
+          : [const Color(0xffffdbbf), const Color(0xffffecd2)];
+      c.drawRect(
+        area,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: sky,
+          ).createShader(area),
+      );
+    }
     final paint = Paint()
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
@@ -64,58 +179,117 @@ class Sunrise extends CustomPainter {
       );
     }
 
-    c.save();
-    final s = math.min(w / 352, h / 168);
-    c.translate(w - 170 * s, h - 173 * s);
-    c.scale(s);
-    const sun = Color(0xffffbc58),
-        cream = Color(0xfffff7dc),
-        gold = Color(0xffffdb81);
-    oval(120, 55, 46, 46, (dark ? gold : sun).withValues(alpha: .22));
-    oval(120, 55, 33, 33, dark ? gold : sun);
-    if (dark) oval(108, 44, 29, 29, const Color(0xff4a405f));
-    star(54, 43, 7, dark ? gold : Colors.white);
-    star(76, 21, 4, cream);
-    star(15, 70, 4, cream);
-    for (final v in [(17.0, 39.0), (43.0, 16.0), (95.0, 66.0), (157.0, 28.0)]) {
-      oval(v.$1, v.$2, 1.8, 1.8, cream);
+    if (!portrait) {
+      c.save();
+      c.translate(w - 170 * s, h - 173 * s);
+      c.scale(s);
+      const sun = Color(0xffffbc58),
+          cream = Color(0xfffff7dc),
+          gold = Color(0xffffdb81);
+      oval(
+        120,
+        55,
+        46 + breath * 4,
+        46 + breath * 4,
+        (dark ? gold : sun).withValues(alpha: .22),
+      );
+      oval(120, 55, 33, 33, dark ? gold : sun);
+      if (dark)
+        oval(
+          108,
+          44,
+          29,
+          29,
+          [
+            const Color(0xff4a405f),
+            const Color(0xff285253),
+            const Color(0xff484077),
+          ][garden],
+        );
+      star(54, 43, 7 + 3 * breath, dark ? gold : Colors.white);
+      star(76, 21, 4 + 2 * sweep, cream);
+      star(15, 70, 4, cream);
+      for (final v in [
+        (17.0, 39.0),
+        (43.0, 16.0),
+        (95.0, 66.0),
+        (157.0, 28.0),
+      ]) {
+        oval(v.$1, v.$2, 1.8, 1.8, cream);
+      }
+      if (garden == 2) {
+        c.save();
+        c.rotate(-.12);
+        line(
+          Path()
+            ..moveTo(32, 48)
+            ..lineTo(65, 37)
+            ..lineTo(88, 57),
+          cream,
+          1.2,
+        );
+        for (final v in [(32.0, 48.0), (65.0, 37.0), (88.0, 57.0)])
+          star(v.$1, v.$2, 4 + breath, cream);
+        c.restore();
+      }
+      c.translate(-7 * breath, 0);
+      final cloud = dark ? const Color(0xff796993) : const Color(0xfffff5de);
+      fill(
+        Path()
+          ..moveTo(94, 75)
+          ..quadraticBezierTo(96, 68, 108, 69)
+          ..cubicTo(112, 54, 137, 56, 139, 68)
+          ..quadraticBezierTo(159, 66, 163, 75)
+          ..close(),
+        cloud,
+      );
+      c.restore();
+      fill(
+        Path()
+          ..moveTo(0, h - 12)
+          ..cubicTo(w * .34, h - 1, w * .63, h - 36, w, h - 51)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close(),
+        [
+          dark ? const Color(0xff675577) : const Color(0xfff8bc91),
+          dark ? const Color(0xff36726b) : const Color(0xff8ecab5),
+          dark ? const Color(0xff6a5997) : const Color(0xffb49fdf),
+        ][garden],
+      );
+      fill(
+        Path()
+          ..moveTo(0, h - 19)
+          ..cubicTo(w * .35, h + 13, w * .75, h - 43, w, h - 24)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close(),
+        [
+          dark ? const Color(0xff786587) : const Color(0xffffcfa5),
+          dark ? const Color(0xff529383) : const Color(0xffa9dfbd),
+          dark ? const Color(0xff8776bc) : const Color(0xffd5b4ec),
+        ][garden],
+      );
     }
-    final cloud = dark ? const Color(0xff796993) : const Color(0xfffff5de);
-    fill(
-      Path()
-        ..moveTo(94, 75)
-        ..quadraticBezierTo(96, 68, 108, 69)
-        ..cubicTo(112, 54, 137, 56, 139, 68)
-        ..quadraticBezierTo(159, 66, 163, 75)
-        ..close(),
-      cloud,
-    );
-    c.restore();
-    fill(
-      Path()
-        ..moveTo(0, h - 12)
-        ..cubicTo(w * .34, h - 1, w * .63, h - 36, w, h - 51)
-        ..lineTo(w, h)
-        ..lineTo(0, h)
-        ..close(),
-      dark ? const Color(0xff675577) : const Color(0xfff8bc91),
-    );
-    fill(
-      Path()
-        ..moveTo(0, h - 19)
-        ..cubicTo(w * .35, h + 13, w * .75, h - 43, w, h - 24)
-        ..lineTo(w, h)
-        ..lineTo(0, h)
-        ..close(),
-      dark ? const Color(0xff786587) : const Color(0xffffcfa5),
-    );
     c.save();
-    c.translate(w - 170 * s, h - 173 * s);
+    if (portrait) {
+      c.translate((w - 174 * s) / 2, (h - 104 * s) / 2 - 54 * s);
+    } else {
+      c.translate(w - 170 * s, h - 173 * s);
+    }
     c.scale(s);
-    const ink = Color(0xff503633),
-        white = Color(0xfffff6e6),
-        ginger = Color(0xfff39654),
-        black = Color(0xff645158);
+    final ink = cat == 0 ? const Color(0xff503633) : const Color(0xff343348),
+        white = cat == 2 ? const Color(0xffabb7df) : const Color(0xfffff6e6),
+        ginger = [
+          const Color(0xfff39654),
+          const Color(0xfffffdf3),
+          const Color(0xff737cad),
+        ][cat],
+        black = [
+          const Color(0xff645158),
+          const Color(0xfffffdf3),
+          const Color(0xff737cad),
+        ][cat];
     oval(
       90,
       151,
@@ -128,6 +302,10 @@ class Sunrise extends CustomPainter {
       line(p, ink, 2.8);
     }
 
+    c.save();
+    c.translate(0, 149);
+    c.scale(1, 1 + .05 * breath);
+    c.translate(0, -149);
     shape(
       Path()
         ..moveTo(84, 92)
@@ -146,6 +324,11 @@ class Sunrise extends CustomPainter {
       ink,
       5,
     );
+    c.restore();
+    c.save();
+    c.translate(103, 140);
+    c.rotate(.17 * sweep);
+    c.translate(-103, -140);
     shape(
       Path()
         ..moveTo(100, 134)
@@ -163,6 +346,8 @@ class Sunrise extends CustomPainter {
       ginger,
       6,
     );
+    c.restore();
+    c.translate(0, -4 * breath);
     final head = Path()
       ..moveTo(26, 98)
       ..lineTo(25, 72)
@@ -196,6 +381,37 @@ class Sunrise extends CustomPainter {
     );
     c.restore();
     line(head, ink, 2.8);
+    if (cat == 1) {
+      c.save();
+      c.translate(66, 81);
+      c.rotate(sweep * .18);
+      line(
+        Path()
+          ..moveTo(0, 0)
+          ..lineTo(0, -11),
+        ink,
+        2,
+      );
+      shape(
+        Path()
+          ..moveTo(0, -8)
+          ..quadraticBezierTo(-16, -6, -15, -20)
+          ..quadraticBezierTo(-3, -20, 0, -8),
+        const Color(0xff86cf8d),
+      );
+      shape(
+        Path()
+          ..moveTo(0, -8)
+          ..quadraticBezierTo(3, -23, 17, -19)
+          ..quadraticBezierTo(15, -5, 0, -8),
+        const Color(0xff57b899),
+      );
+      c.restore();
+    } else if (cat == 2) {
+      star(91, 90, 11 + 2 * breath, const Color(0xffffe383));
+      star(78, 96, 4, Colors.white);
+      oval(67, 125, 18, 10, const Color(0xfff8e8dc));
+    }
     for (final x in [0, 1]) {
       c.save();
       if (x == 1) {
@@ -210,13 +426,17 @@ class Sunrise extends CustomPainter {
           ..close(),
         const Color(0xffffb09d),
       );
-      line(
-        Path()
-          ..moveTo(38, 111)
-          ..quadraticBezierTo(45, 119, 52, 111),
-        ink,
-        3.4,
-      );
+      if (phase > .15 && phase < .78 && (phase < .46 || phase > .51)) {
+        oval(45, 112, 5.1, 6.4, ink);
+        oval(43.5, 110, 1.8, 1.8, Colors.white);
+      } else
+        line(
+          Path()
+            ..moveTo(38, 111)
+            ..quadraticBezierTo(45, 119, 52, 111),
+          ink,
+          3.4,
+        );
       oval(36, 122, 7, 3.7, const Color(0xffffbeaa));
       line(
         Path()
@@ -267,5 +487,10 @@ class Sunrise extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(Sunrise oldDelegate) => oldDelegate.dark != dark;
+  bool shouldRepaint(Sunrise oldDelegate) =>
+      oldDelegate.dark != dark ||
+      cat != oldDelegate.cat ||
+      garden != oldDelegate.garden ||
+      phase != oldDelegate.phase ||
+      portrait != oldDelegate.portrait;
 }

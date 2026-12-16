@@ -41,7 +41,8 @@ public final class MainActivity extends FlutterActivity {
         NotificationManager nm=getSystemService(NotificationManager.class);
         NotificationChannel ch=nm.getNotificationChannel(RingService.CHANNEL);
         return new JSONObject().put("alarms",list).put("sounds",Sounds.list(book)).put("test",test)
-            .put("fade",book.store.getBoolean("fade",false)).put("theme",book.store.getInt("theme",0))
+            .put("cat",book.store.getInt("cat",0)).put("garden",book.store.getInt("garden",0))
+            .put("motion",book.store.getBoolean("motion",true)).put("fade",book.store.getBoolean("fade",false)).put("theme",book.store.getInt("theme",0))
             .put("exact",book.exact()).put("notifications",nm.areNotificationsEnabled() &&
                 ch!=null && ch.getImportance()>=NotificationManager.IMPORTANCE_HIGH)
             .put("full",Build.VERSION.SDK_INT<34 || nm.canUseFullScreenIntent())
@@ -85,6 +86,11 @@ public final class MainActivity extends FlutterActivity {
                     JSONObject sample=new JSONObject((String)call.arguments);
                     preview.play(sample.optInt("tone"),false,false,sample.optBoolean("phones"));break;
                 case "quiet": preview.stop();break;
+                case "style":
+                    book.store.edit().putInt("cat",call.<Integer>argument("cat"))
+                        .putInt("garden",call.<Integer>argument("garden"))
+                        .putInt("theme",call.<Integer>argument("theme"))
+                        .putBoolean("motion",call.<Boolean>argument("motion")).apply();break;
                 case "theme": book.store.edit().putInt("theme",(int)call.arguments).apply();break;
                 case "fade": book.store.edit().putBoolean("fade",(boolean)call.arguments).apply();break;
                 case "ring": if(RingService.live!=null) startActivity(new Intent(this,RingActivity.class));break;
