@@ -7,7 +7,7 @@ classes=build/app/intermediates/javac/release/compileReleaseJavaWithJavac/classe
 api="$ANDROID_HOME/platforms/android-36/android.jar"
 out=build/smoke
 mkdir -p "$out"/{java,dex}
-javac --release 11 -encoding UTF-8 -cp "$api:$classes" -d "$out/java" test/android/AlarmSmoke.java
+javac --release 11 -encoding UTF-8 -cp "$api:$classes" -d "$out/java" test/android/*.java
 d8 --min-api 26 --lib "$api" --classpath "$classes" --output "$out/dex" "$out"/java/app/miaomiaoling/alarm/*.class
 aapt2 link -I "$api" --manifest test/android/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 36 -o "$out/plain.apk"
 zip -qj "$out/plain.apk" "$out/dex/classes.dex"
