@@ -40,7 +40,18 @@ public final class MainActivity extends FlutterActivity {
         }
         NotificationManager nm=getSystemService(NotificationManager.class);
         NotificationChannel ch=nm.getNotificationChannel(RingService.CHANNEL);
-        return new JSONObject().put("alarms",list).put("sounds",Sounds.list(book)).put("test",test)
+        // 系统只提供全局最近一条，其他应用排在前面时不能据此判断登记失败。
+        AlarmManager.AlarmClockInfo next=book.manager.getNextAlarmClock();
+        boolean ours=next!=null && next.getShowIntent()!=null &&
+            getPackageName().equals(next.getShowIntent().getCreatorPackage());
+        return new JSONObject()
+            .put("systemAt",ours?next.getTriggerTime():0L)
+            .put("battery",getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()))
+            .put("restricted",Build.VERSION.SDK_INT>=28 && getSystemService(ActivityManager.class).isBackgroundRestricted())
+            .put("overlay",Settings.canDrawOverlays(this))
+            .put("autoOpen",book.store.getBoolean("autoOpen",false))
+            .put("hidePower",book.store.getBoolean("hidePower",false))
+            .put("alarms",list).put("sounds",Sounds.list(book)).put("test",test)
             .put("cat",book.store.getInt("cat",0)).put("garden",book.store.getInt("garden",0))
             .put("motion",book.store.getBoolean("motion",true)).put("fade",book.store.getBoolean("fade",false)).put("theme",book.store.getInt("theme",0))
             .put("exact",book.exact()).put("notifications",nm.areNotificationsEnabled() &&
@@ -56,8 +67,8 @@ public final class MainActivity extends FlutterActivity {
             action.equals(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS))
             i.setData(null).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName())
                  .putExtra(Settings.EXTRA_CHANNEL_ID,RingService.CHANNEL);
-        if(action.equals(Settings.ACTION_SOUND_SETTINGS)) i.setData(null);
-        try {startActivity(i);} catch(ActivityNotFoundException e){
+        if(action.equals(Settings.ACTION_SOUND_SETTINGS)||action.equals(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) i.setData(null);
+        try {startActivity(i);} catch(ActivityNotFoundException | SecurityException e){
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,pkg));
         }
     }
@@ -96,6 +107,14 @@ public final class MainActivity extends FlutterActivity {
                 case "ring": if(RingService.live!=null) startActivity(new Intent(this,RingActivity.class));break;
                 case "exact": if(Build.VERSION.SDK_INT>=31) settings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);break;
                 case "full": if(Build.VERSION.SDK_INT>=34) settings(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);break;
+                case "battery": settings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);break;
+                case "details": settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);break;
+                case "hidePower": book.store.edit().putBoolean("hidePower",(boolean)call.arguments).apply();break;
+                case "overlay": settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);break;
+                case "autoOpen":
+                    book.store.edit().putBoolean("autoOpen",(boolean)call.arguments).apply();
+                    if((boolean)call.arguments&&!Settings.canDrawOverlays(this))settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+                    break;
                 case "volume": settings(Settings.ACTION_SOUND_SETTINGS);break;
                 case "notifications":
                     if(Build.VERSION.SDK_INT>=33 && !triedNotifications &&

@@ -126,7 +126,12 @@ public class RingActivity extends Activity implements SensorEventListener {
     }
     @Override protected void onNewIntent(Intent i){
         super.onNewIntent(i);setIntent(i);
-        if(resumed)handleEmergency();
+        if(resumed){
+            if(!practice&&RingService.live!=null&&RingService.live.session!=null&&session!=RingService.live.session){
+                RingService.live.screen=this;update(RingService.live.session);
+            }
+            handleEmergency();
+        }
     }
     private void handleEmergency(){
         if(practice || !current() || !"emergency".equals(getIntent().getAction()))return;

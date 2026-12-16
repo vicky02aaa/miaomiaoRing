@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'editor.dart';
+import 'delivery.dart';
 import 'model.dart';
 import 'sunrise.dart';
 
@@ -402,6 +403,27 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           onPressed: () => book.run('ring'),
                           child: const Text('正在响铃，点按打开'),
                         ),
+                      if (book.ready && book.warnPower && issues.isEmpty)
+                        Card(
+                          elevation: 0,
+                          margin: const EdgeInsets.only(top: 10),
+                          child: ListTile(
+                            leading: Icon(
+                              Icons.battery_saver_outlined,
+                              color: s.primary,
+                            ),
+                            title: Text(
+                              book.restricted ? '后台运行受限' : '建议加入省电白名单',
+                            ),
+                            subtitle: const Text('点按检查后台与响铃设置'),
+                            onTap: () => delivery(context, book),
+                            trailing: IconButton(
+                              tooltip: '不再提醒',
+                              icon: const Icon(Icons.close),
+                              onPressed: () => book.run('hidePower', true),
+                            ),
+                          ),
+                        ),
                       if (issues.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 10),
@@ -603,6 +625,13 @@ class Preferences extends StatelessWidget {
               ]),
               title('响铃检查'),
               block([
+                ListTile(
+                  leading: const Icon(Icons.alarm_on_rounded),
+                  title: const Text('后台与响铃'),
+                  subtitle: const Text('系统级闹钟、省电白名单、自动弹出'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => delivery(context, book),
+                ),
                 for (final e in {
                   'exact': '闹钟和提醒',
                   'notifications': '高优先级通知',
@@ -641,7 +670,7 @@ class Preferences extends StatelessWidget {
               ),
               Center(
                 child: Text(
-                  '喵喵铃  0.3.1',
+                  '喵喵铃  0.3.2',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),

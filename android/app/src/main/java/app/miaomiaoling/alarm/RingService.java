@@ -27,6 +27,7 @@ public final class RingService extends Service {
 
     static void channel(Context c) {
         NotificationChannel n=new NotificationChannel(CHANNEL,"闹钟响铃",NotificationManager.IMPORTANCE_HIGH);
+        n.setDescription("响铃时显示横幅，点按进入当前闹钟或唤醒游戏。声音由闹钟单独播放。");
         n.setSound(null,null);
         n.enableVibration(false);
         n.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
@@ -60,7 +61,7 @@ public final class RingService extends Service {
         return START_NOT_STICKY;
     }
     private Notification.Action button(String action,String label) {
-        Intent i=new Intent(this,RingService.class).setAction(action).putExtra("token",token);
+        Intent i=new Intent(this,RingService.class).setAction(action).setData(android.net.Uri.parse("meow:alarm/"+token)).putExtra("token",token);
         PendingIntent tap=PendingIntent.getService(this,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Action.Builder(null,label,tap).build();
     }
@@ -73,30 +74,41 @@ public final class RingService extends Service {
         Intent show=new Intent(this,RingActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent page=PendingIntent.getActivity(this,1,show,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        String name=tasks?Presentation.game(session.active.kind):"";
+        String prompt=tasks?"点按进入「"+name+"」":"正在响铃 · 点按查看";
         Notification.Builder b=new Notification.Builder(this,CHANNEL)
             .setSmallIcon(R.drawable.notify).setContentTitle(a.optString("label","喵喵铃"))
-            .setContentText(phones?"耳机模式 · 无耳机时仅振动提醒":tasks?"完成唤醒任务 · 点按打开":"闹钟正在响铃 · 点按打开").setCategory(Notification.CATEGORY_ALARM)
+            .setContentText(prompt+(phones?" · 耳机模式":"")).setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(page).setFullScreenIntent(page,true);
+        if(Build.VERSION.SDK_INT>=31)b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        if(tasks)b.addAction(new Notification.Action.Builder(null,"进入"+name,page).build());
+        else b.addAction(button(STOP,"关闭闹钟"));
         if(WakeSession.canSnooze(a)) b.addAction(button(SNOOZE,WakeSession.snoozeLabel(a)));
         if(tasks){
-            Intent emergency=new Intent(show).setAction("emergency").putExtra("token",token);
+            Intent emergency=new Intent(show).setData(android.net.Uri.parse("meow:alarm/"+token)).setAction("emergency").putExtra("token",token);
             PendingIntent confirm=PendingIntent.getActivity(this,2,emergency,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-            b.addAction(new Notification.Action.Builder(null,"开始任务",page).build());
             b.addAction(new Notification.Action.Builder(null,"紧急停止",confirm).build());
-        } else b.addAction(button(STOP,"关闭闹钟"));
+        }
         startForeground(NOTIFICATION,b.build());
         int duration=WakeSession.duration(a);
         wake.acquire((duration+1)*60*1000L);
         if(!phones)audio.requestAudioFocus(focus);
-        if(MainActivity.resumed!=null) {
-            MainActivity.resumed.preview.stop();
-            MainActivity.resumed.startActivity(show);
-        }
+        if(MainActivity.resumed!=null)MainActivity.resumed.preview.stop();
         player.play(a.optInt("tone"),true,WakeSession.fade(a,book.store.getBoolean("fade",false)),phones);
         if(a.optBoolean("vibrate")) vibrate(this);
         if(screen!=null) screen.update(session);
         timer.postDelayed(()->finishRing(false),duration*60000L);
+        // 先保证音频、振动、通知和超时都已建立。厂商拦截跳转时仍可点通知。
+        try{
+            boolean foreground=MainActivity.resumed!=null;
+            if(Presentation.direct(foreground,book.store.getBoolean("autoOpen",false),
+                android.provider.Settings.canDrawOverlays(this),getSystemService(PowerManager.class).isInteractive(),
+                getSystemService(KeyguardManager.class).isKeyguardLocked())){
+                if(foreground)MainActivity.resumed.startActivity(show);
+                else startActivity(show);
+            }
+        }catch(RuntimeException e){Log.w("Meow","系统限制了响铃页面弹出",e);}
     }
     static void vibrate(Context c) {
         Vibrator v=c.getSystemService(Vibrator.class);

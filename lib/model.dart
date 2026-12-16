@@ -176,6 +176,13 @@ class Book extends ChangeNotifier {
   static const bridge = MethodChannel('meow/alarms');
   int theme = 0, test = 0, cat = 0, garden = 0;
   bool motion = true;
+  bool battery = true,
+      restricted = false,
+      overlay = false,
+      autoOpen = false,
+      hidePower = false;
+  int systemAt = 0;
+  bool get warnPower => !hidePower && (!battery || restricted);
   bool exact = true,
       notifications = true,
       full = true,
@@ -213,6 +220,12 @@ class Book extends ChangeNotifier {
         for (final e in (r['sounds'] ?? {}).entries)
           int.parse(e.key): e.value as String,
       };
+      battery = r['battery'] ?? true;
+      restricted = r['restricted'] ?? false;
+      overlay = r['overlay'] ?? false;
+      autoOpen = r['autoOpen'] ?? false;
+      hidePower = r['hidePower'] ?? false;
+      systemAt = r['systemAt'] ?? 0;
       exact = r['exact'];
       notifications = r['notifications'];
       full = r['full'];

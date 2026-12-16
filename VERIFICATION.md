@@ -1,3 +1,13 @@
+# 喵喵铃 0.3.2 验证记录
+
+应用 ID 为 app.miaomiaoling.alarm.qte，版本代码 8。
+
+- 静态分析通过。13 项 Flutter 测试通过，包括模拟通道检查省电提示、切换授权、撤销及刷新。
+- 原生逻辑测试通过，包括 32 种跳转条件、5 个游戏通知名称、9 项排期、1,000 次随机选择、600 轮校准及 14 项音频输出规则。
+- Release 构建、签名核对、16 KiB 对齐、ZIP 完整性检查通过。签名与 0.3.1 一致。
+- 无设备或模拟器实测。白名单入口、锁屏唤醒、通知横幅、后台跳转和覆盖安装仍需要在目标手机上验证。操作路径见 README.md。
+c779150a834cbd148e5f0cde902a8814620be042af3e821df79d1d06de2cb737  build/app/outputs/flutter-apk/app-release.apk
+
 # 喵喵铃 0.3.1 验证记录
 
 Android 应用 ID 为 `app.miaomiaoling.alarm.qte`，版本代码 7。
