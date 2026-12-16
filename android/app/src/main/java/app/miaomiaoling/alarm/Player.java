@@ -11,6 +11,9 @@ import android.util.Log;
 final class Player {
     static final AudioAttributes AUDIO=new AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
+    // 新内置铃声使用负编号，避免占用已导入文件的编号。
+    private static final int[] EXTRA={R.raw.cloud,R.raw.bamboo,R.raw.orbit,R.raw.tea,
+        R.raw.crystal,R.raw.pixel,R.raw.sunny,R.raw.signal};
     private MediaPlayer player;
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final Context app;
@@ -59,7 +62,7 @@ final class Player {
         try {
             Uri uri = tone==2 ? RingtoneManager.getActualDefaultRingtoneUri(app,RingtoneManager.TYPE_ALARM) : null;
             if (uri==null) uri=Uri.parse("android.resource://"+app.getPackageName()+"/"+
-                (tone==1 ? R.raw.bells : R.raw.dawn));
+                (tone<0&&tone>=-EXTRA.length ? EXTRA[-tone-1] : tone==1 ? R.raw.bells : R.raw.dawn));
             MediaPlayer p=player=new MediaPlayer();
             p.setAudioAttributes(phones?MEDIA:AUDIO);
             if(phones){

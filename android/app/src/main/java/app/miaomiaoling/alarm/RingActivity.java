@@ -132,16 +132,8 @@ public class RingActivity extends Activity implements SensorEventListener {
         boolean task=session.active!=null;
         if(task){
             add(content,text(practice?"静音练习  ·  不会设置闹钟":title,17,ink,true),6);
-            LinearLayout progress=new LinearLayout(this);
-            for(int i=0;i<session.size();i++){
-                View bar=new View(this);
-                bg(bar,i<=session.step?accent:(dark?0xFF594F65:0xFFEDD1B9),4);
-                LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(5),1);
-                p.setMargins(dp(3),0,dp(3),0);progress.addView(bar,p);
-            }
-            add(content,progress,14);
-            add(content,text("第 "+(session.step+1)+" / "+session.size()+" 项"+(session.alternative?"  ·  备用计算":""),
-                13,muted,false),8);
+            if(session.alternative||session.randomized)
+                add(content,text(session.alternative?"备用计算":"随机小游戏",13,muted,false),8);
             buildChallenge(content,session.active);
         }else{
             if(!practice){

@@ -12,21 +12,10 @@ class WakeEditor extends StatefulWidget {
 }
 
 class _WakeEditorState extends State<WakeEditor> {
-  late final List<WakeTask> steps = [...widget.tasks];
+  late final List<WakeTask> steps = widget.tasks.take(1).toList();
   Future<void> addTask(String kind) async {
-    final i = steps.indexWhere((e) => e.kind == kind);
-    if (i >= 0) {
-      change(i);
-      return;
-    }
-    final task = WakeTask(kind);
-    setState(() => steps.add(task));
-    change(steps.length - 1);
-  }
-
-  Future<void> change(int index) async {
-    final t = steps[index];
-    final next = await showModalBottomSheet<int>(
+    final selected = steps.firstOrNull;
+    final level = await showModalBottomSheet<int>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -36,56 +25,38 @@ class _WakeEditorState extends State<WakeEditor> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                t.name,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                ),
+                wakeKinds[kind]!.$1,
+                style: Theme.of(ctx).textTheme.titleLarge,
               ),
-              const SizedBox(height: 10),
-
+              if (kind == 'random')
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text('每次响铃随机抽取一款，使用下方选择的难度。'),
+                ),
               for (int i = 0; i < 3; i++)
                 ListTile(
                   leading: Icon(
-                    i == t.level
+                    selected?.kind == kind && selected?.level == i
                         ? Icons.radio_button_checked
                         : Icons.radio_button_off,
                   ),
                   title: Text(levels[i]),
-                  subtitle: Text(WakeTask(t.kind, level: i).detail),
+                  subtitle: kind == 'random'
+                      ? null
+                      : Text(WakeTask(kind, level: i).detail),
                   onTap: () => Navigator.pop(ctx, i),
                 ),
-              if (index > 0)
-                ListTile(
-                  leading: const Icon(Icons.arrow_upward_rounded),
-                  title: const Text('向前移动'),
-                  onTap: () => Navigator.pop(ctx, 4),
-                ),
-              if (index < steps.length - 1)
-                ListTile(
-                  leading: const Icon(Icons.arrow_downward_rounded),
-                  title: const Text('向后移动'),
-                  onTap: () => Navigator.pop(ctx, 5),
-                ),
-              ListTile(
-                leading: const Icon(Icons.remove_circle_outline),
-                title: const Text('移除任务'),
-                onTap: () => Navigator.pop(ctx, 6),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
             ],
           ),
         ),
       ),
     );
-    if (next == null || !mounted) return;
+    if (!mounted || level == null) return;
     setState(() {
-      if (next == 6)
-        steps.removeAt(index);
-      else if (next == 4 || next == 5)
-        steps.insert(index + (next == 4 ? -1 : 1), steps.removeAt(index));
-      else
-        steps[index] = WakeTask(t.kind, level: next);
+      steps
+        ..clear()
+        ..add(WakeTask(kind, level: level));
     });
   }
 
@@ -101,7 +72,7 @@ class _WakeEditorState extends State<WakeEditor> {
     }
     if (!await book.allowed(context) || !mounted) return;
     if (await book.run('test', widget.sample(steps).encode())) {
-      tip('15 秒后按当前组合试响，本次不提供贪睡');
+      tip('15 秒后按当前设置试响，本次不提供贪睡');
     }
   }
 
@@ -132,7 +103,7 @@ class _WakeEditorState extends State<WakeEditor> {
                   Icon(
                     on
                         ? Icons.check_circle_rounded
-                        : Icons.add_circle_outline_rounded,
+                        : Icons.radio_button_off_rounded,
                     size: 19,
                     color: on ? s.primary : s.onSurfaceVariant,
                   ),
@@ -196,7 +167,7 @@ class _WakeEditorState extends State<WakeEditor> {
                             child: Text(
                               steps.isEmpty
                                   ? '普通关闭'
-                                  : '按顺序完成 ${steps.length} 项',
+                                  : '${steps.first.name} · ${levels[steps.first.level]}',
                               style: const TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.bold,
@@ -208,41 +179,21 @@ class _WakeEditorState extends State<WakeEditor> {
                       const SizedBox(height: 7),
                       Text(
                         steps.isEmpty
-                            ? '点选下方任务，组合你的起床步骤。留空时可一键关闭闹钟。'
-                            : '点任务调整难度、顺序或移除。完成最后一项时自动停铃。',
+                            ? '每个闹钟可选一款小游戏，也可以保留普通关闭。'
+                            : '选择其他游戏会替换当前选择。完成一款即可停铃。',
                         style: TextStyle(
                           color: s.onSurfaceVariant,
                           height: 1.55,
                           fontSize: 13,
                         ),
                       ),
-                      for (int i = 0; i < steps.length; i++)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          onTap: () => change(i),
-                          leading: CircleAvatar(
-                            radius: 16,
-                            backgroundColor: s.primary,
-                            foregroundColor: s.onPrimary,
-                            child: Text('${i + 1}'),
-                          ),
-                          title: Text(steps[i].name),
-                          subtitle: Text(steps[i].detail),
-                          trailing: IconButton(
-                            tooltip: '删除${steps[i].name}',
-                            onPressed: () => setState(() => steps.removeAt(i)),
-                            icon: const Icon(
-                              Icons.remove_circle_outline_rounded,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                 ),
                 const Padding(
                   padding: EdgeInsets.fromLTRB(4, 19, 0, 10),
                   child: Text(
-                    '选择任务',
+                    '选择小游戏',
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -253,9 +204,7 @@ class _WakeEditorState extends State<WakeEditor> {
                     children: [
                       for (final kind in wakeKinds.keys)
                         SizedBox(
-                          width: kind == 'dial'
-                              ? box.maxWidth
-                              : (box.maxWidth - 10) / 2,
+                          width: (box.maxWidth - 10) / 2,
                           child: tile(kind, s),
                         ),
                     ],
@@ -311,7 +260,7 @@ class _WakeEditorState extends State<WakeEditor> {
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, steps),
-                child: Text(steps.isEmpty ? '使用普通关闭' : '使用这组任务'),
+                child: Text(steps.isEmpty ? '使用普通关闭' : '使用这款游戏'),
               ),
             ],
           ),
@@ -432,7 +381,7 @@ class _RuleEditorState extends State<RuleEditor> {
               const Padding(
                 padding: EdgeInsets.all(7),
                 child: Text(
-                  '贪睡后任务从头开始，铃声直接使用系统闹钟音量。到达最长时长会自动停铃。下一轮重复闹钟会重新计算贪睡次数。',
+                  '贪睡后任务从头开始，随机模式重新抽取，铃声直接使用系统闹钟音量。到达最长时长会自动停铃。下一轮重复闹钟会重新计算贪睡次数。',
                   style: TextStyle(height: 1.6, fontSize: 13),
                 ),
               ),

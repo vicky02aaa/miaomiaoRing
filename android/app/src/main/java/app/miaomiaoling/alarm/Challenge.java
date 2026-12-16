@@ -4,6 +4,11 @@ import java.util.*;
 
 // 每一关的进度独立于屏幕生命周期，便于锁屏和前后台切换。
 final class Challenge {
+    private static final String[] GAMES={"math","fish","memory","shake","dial"};
+    // 只在创建挑战时抽取，重绘不改变游戏。
+    static String choose(String kind,Random random){
+        return "random".equals(kind)?GAMES[random.nextInt(GAMES.length)]:kind;
+    }
     final String kind;
     final int level, total;
     final int[] pattern;
@@ -15,10 +20,10 @@ final class Challenge {
     private boolean armed = true;
 
     Challenge(String kind, int difficulty, Random random) {
-        this.kind=kind;
+        this.kind=choose(kind,random);
         level=Math.max(0, Math.min(2,difficulty));
         this.random=random;
-        switch (kind) {
+        switch (this.kind) {
             case "dial": total=2+level; break;
             case "math": total=1+level; makeProblem(); break;
             case "memory": total=3+level*2; break;

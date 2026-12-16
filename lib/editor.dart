@@ -237,9 +237,7 @@ class _EditorState extends State<Editor> {
                 const Divider(),
                 for (final i in [
                   ...book.sounds.keys.toList().reversed,
-                  0,
-                  1,
-                  2,
+                  ...tones.keys,
                 ])
                   ListTile(
                     leading: IconButton(
@@ -448,7 +446,7 @@ class _EditorState extends State<Editor> {
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      tasks.isEmpty ? '普通关闭 · 可选 5 种任务' : taskSummary(tasks),
+                      tasks.isEmpty ? '普通关闭 · 五款小游戏或随机' : taskSummary(tasks),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),

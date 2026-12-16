@@ -8,6 +8,15 @@ public final class ChallengeTest {
     }
     public static void main(String[] args)throws Exception{
         Random random=new Random(17);
+        Set<String> pool=new HashSet<>();
+        for(int i=0;i<1000;i++){
+            Challenge game=new Challenge("random",i%3,random);
+            pool.add(game.kind);
+            check(game.level==i%3,"随机难度");
+            check(game.total==new Challenge(game.kind,i%3,random).total,"随机任务规则");
+        }
+        check(pool.equals(new HashSet<>(Arrays.asList("dial","fish","math","shake","memory"))),"随机池");
+        System.out.println("1000 random selections passed");
         for(int level=0;level<3;level++) {
             for(int i=0;i<120;i++) {
                 Challenge math=new Challenge("math",level,random);

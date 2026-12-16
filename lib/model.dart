@@ -2,7 +2,19 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const tones = ['晨光琴音', '风铃轻响', '系统闹钟铃声'];
+const tones = {
+  0: '晨光琴音',
+  1: '风铃轻响',
+  -1: '云朵摇篮曲',
+  -2: '竹林木琴',
+  -3: '星际脉冲',
+  -4: '午后电钢琴',
+  -5: '水晶八音盒',
+  -6: '像素猫跳跳',
+  -7: '晴空短笛',
+  -8: '急速唤醒',
+  2: '系统闹钟铃声',
+};
 const week = ['一', '二', '三', '四', '五', '六', '日'];
 const themes = ['跟随系统', '浅色', '深色'];
 String two(int n) => n.toString().padLeft(2, '0');
@@ -39,7 +51,8 @@ const wakeKinds = {
   'fish': ('抓住小鱼', Icons.set_meal_rounded, '点移动的小鱼'),
   'memory': ('记住猫爪', Icons.grid_view_rounded, '记住点亮顺序'),
   'shake': ('轻摇手机', Icons.vibration_rounded, '轻轻摇动手机'),
-  'dial': ('猫爪校准', Icons.speed_rounded, '指针进入色带时点按 · 金色 +2，绿色 +1'),
+  'dial': ('猫爪校准', Icons.speed_rounded, '指针进入色带时点按'),
+  'random': ('随机一款小游戏', Icons.shuffle_rounded, '每次从五款中抽一款'),
 };
 const levels = ['简单', '标准', '挑战'];
 const fades = ['跟随设置', '直接响铃', '30 秒渐强'];
@@ -59,13 +72,14 @@ class WakeTask {
     'fish' => '抓到 ${4 + level * 3} 条鱼',
     'shake' => '轻摇 ${5 + level * 5} 次',
     'dial' => '积满 ${level + 2} 分 · ${levels[level]}',
+    'random' => '随机抽取 · ${levels[level]}',
     _ => '按提示完成',
   };
   Map<String, dynamic> toJson() => {'kind': kind, 'level': level};
 }
 
 String taskSummary(List<WakeTask> list) =>
-    list.isEmpty ? '普通关闭' : list.map((t) => t.name).join(' → ');
+    list.isEmpty ? '普通关闭' : list.first.name;
 String snoozeSummary(int minutes, int limit) => minutes == 0
     ? '禁止贪睡'
     : '$minutes 分钟 · ${limit < 0 ? "不限次数" : "最多 $limit 次"}';
@@ -104,7 +118,7 @@ class Alarm {
     snooze: a['snooze'],
     // 老版本没有任务与次数设置，升级时保持原本的不限次数。
     tasks: [
-      for (final t in a['tasks'] ?? [])
+      for (final t in ((a['tasks'] as List?) ?? []).take(1))
         if (wakeKinds.containsKey(t['kind']))
           WakeTask.from(t)
         else if (t['kind'] == 'photo' || t['kind'] == 'code')
@@ -129,7 +143,7 @@ class Alarm {
     'label': label,
     'tone': tone,
     'snooze': snooze,
-    'tasks': tasks,
+    'tasks': tasks.take(1).toList(),
     'limit': limit,
     'duration': duration,
     'fadeMode': fadeMode,
@@ -166,8 +180,7 @@ class Book extends ChangeNotifier {
       ringing = false,
       ready = false;
   Map<int, String> sounds = {};
-  String soundName(int i) =>
-      i >= 0 && i < tones.length ? tones[i] : sounds[i] ?? '音频不可用';
+  String soundName(int i) => tones[i] ?? sounds[i] ?? '音频不可用';
   List<Alarm> alarms = [];
   Alarm? get next {
     final on = alarms.where((a) => a.enabled).toList()

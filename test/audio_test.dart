@@ -5,6 +5,16 @@ import 'package:miaomiaoling/main.dart';
 import 'package:miaomiaoling/model.dart';
 
 void main() {
+  test('十首内置铃声与系统铃声不占用导入编号', () {
+    final b = Book()..sounds = {3: '我的铃声'};
+    expect(tones.length, 11);
+    expect(b.soundName(3), '我的铃声');
+    for (final i in tones.keys) {
+      final row = jsonDecode(Alarm(hour: 7, minute: 0, tone: i).encode())
+        ..['at'] = 0;
+      expect(b.soundName(Alarm.read(row).tone), tones[i]);
+    }
+  });
   testWidgets('导入音频、耳机试听、保存和开关保留', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;

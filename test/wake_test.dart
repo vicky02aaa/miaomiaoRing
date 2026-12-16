@@ -6,16 +6,16 @@ import 'package:miaomiaoling/model.dart';
 import 'package:miaomiaoling/tasks.dart';
 
 void main() {
-  test('读取旧相机任务时保留原有顺序和难度，去掉绑定数据', () {
+  test('旧组合保留第一项和难度，去掉绑定数据', () {
     final src = jsonDecode(const Alarm(hour: 6, minute: 30).encode())
       ..['at'] = 0;
     src['tasks'] = [
-      {'kind': 'code', 'proof': 'old'},
+      {'kind': 'code', 'level': 2, 'proof': 'old'},
       {'kind': 'memory'},
       {'kind': 'photo', 'level': 2, 'proof': 'old'},
     ];
     final alarm = Alarm.read(src);
-    expect(alarm.tasks.map((t) => t.kind), ['dial', 'memory', 'dial']);
+    expect(alarm.tasks.map((t) => t.kind), ['dial']);
     expect(alarm.tasks.last.level, 2);
     expect(alarm.encode(), isNot(contains('proof')));
   });
@@ -51,15 +51,15 @@ void main() {
     );
     final raw = jsonDecode(a.encode(false))..['at'] = 0;
     final b = Alarm.read(raw);
-    expect(b.tasks.map((t) => t.kind), ['math', 'memory', 'dial']);
-    expect(b.tasks[1].level, 2);
+    expect(b.tasks.map((t) => t.kind), ['math']);
+    expect(b.tasks.single.level, 1);
     expect(b.limit, 1);
     expect(b.duration, 3);
     expect(b.fadeMode, 2);
     expect(b.enabled, false);
   });
 
-  testWidgets('两项任务排序、练习、响铃和贪睡设置可一并保存', (t) async {
+  testWidgets('单选替换、练习、响铃和贪睡设置可一并保存', (t) async {
     t.view.physicalSize = const Size(390, 812);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -112,12 +112,11 @@ void main() {
     await tap('简单');
     await tap('抓住小鱼');
     await tap('挑战');
-    await tap('抓住小鱼');
-    await tap('向前移动');
+
     await tap('静音练习');
     expect(practice?.first['kind'], 'fish');
-    expect(practice?.last['level'], 0);
-    await tap('使用这组任务');
+    expect(practice?.single['level'], 2);
+    await tap('使用这款游戏');
     await tap('响铃与贪睡');
     await tap('1 次');
     await tap('15 分钟', last: true);
@@ -129,12 +128,12 @@ void main() {
     expect(saved.limit, 1);
     expect(saved.fadeMode, 2);
     expect(saved.tasks.first.level, 2);
-    expect(saved.tasks.last.kind, 'math');
-    expect(find.text('抓住小鱼 → 算一算'), findsOneWidget);
+    expect(saved.tasks.single.kind, 'fish');
+    expect(find.text('抓住小鱼'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('小屏组合五项任务、取消试响和切换普通关闭', (t) async {
+  testWidgets('小屏切换随机游戏、取消试响和切换普通关闭', (t) async {
     t.view.physicalSize = const Size(320, 568);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -184,10 +183,10 @@ void main() {
 
     await t.drag(find.byType(ListView), const Offset(0, -650));
     await t.pumpAndSettle();
-    await tap('猫爪校准');
+    await tap('随机一款小游戏');
     await tap('挑战');
     await tap('15 秒试响');
-    expect(trial!.map((e) => e['kind']), wakeKinds.keys);
+    expect(trial!.single['kind'], 'random');
     expect(trial!.last['level'], 2);
     await tap('取消试响');
     expect(book.test, 0);

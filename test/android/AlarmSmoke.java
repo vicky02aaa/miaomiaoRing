@@ -47,7 +47,7 @@ public final class AlarmSmoke extends Instrumentation {
     private void exercise(Bundle result)throws Exception{
         main(()->{
             RingService r=RingService.live;
-            expect(r.session.size()==3,"任务长度");
+            expect(r.session.size()==1,"任务长度");
             expect(!WakeSession.canSnooze(r.current),"试响不能贪睡");
             expect(!WakeSession.fade(r.current,false),"默认直接响铃");
             if(r.screen==null)getTargetContext().startActivity(new Intent(getTargetContext(),RingActivity.class)
@@ -82,19 +82,10 @@ public final class AlarmSmoke extends Instrumentation {
             for(int x:q.options) if(x!=q.answer){click(a,String.valueOf(x));break;}
             expect(w.step==0 && w.active.count==0,"错题未通过");
             click(a,String.valueOf(q.answer));
-            expect(w.step==1 && w.active.kind.equals("fish"),"第二关");
-            for(int i=0;i<4;i++)click(a,"🐟");
-            expect(w.step==2 && w.active.kind.equals("memory"),"第三关");
-            return null;
-        });
-        SystemClock.sleep(4500);
-        main(()->{
-            WakeSession w=RingService.live.session;
-            for(int i:w.active.pattern)click(a,String.valueOf(i+1));
             expect(w.completed(),"全部完成");
             return null;
         });
-        result.putString("multiTask","PASS");
+        result.putString("singleTask","PASS");
     }
     @Override public void onStart() {
         Bundle results = new Bundle();

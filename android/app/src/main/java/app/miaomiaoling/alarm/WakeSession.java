@@ -10,14 +10,14 @@ final class WakeSession {
     private final Random random=new Random();
     int step;
     Challenge active;
-    boolean alternative;
+    boolean alternative,randomized;
 
     WakeSession(JSONObject a) {
         alarm=a;
         tasks=a.optJSONArray("tasks");
         load();
     }
-    int size(){return tasks==null ? 0 : tasks.length();}
+    int size(){return tasks==null ? 0 : Math.min(1,tasks.length());}
     boolean completed(){return step>=size();}
     private JSONObject config(){return tasks==null?null:tasks.optJSONObject(step);}
     private void load(){
@@ -26,7 +26,8 @@ final class WakeSession {
         JSONObject t=config();
         String kind=t==null?"math":t.optString("kind","math");
         if(kind.equals("code")||kind.equals("photo"))kind="dial";
-        if(!kind.matches("math|memory|shake|fish|dial"))kind="math";
+        if(!kind.matches("math|memory|shake|fish|dial|random"))kind="math";
+        randomized="random".equals(kind);
         active=new Challenge(kind,t==null?0:t.optInt("level"),random);
     }
     void switchToMath(){
