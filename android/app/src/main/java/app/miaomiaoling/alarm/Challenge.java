@@ -19,6 +19,7 @@ final class Challenge {
         level=Math.max(0, Math.min(2,difficulty));
         this.random=random;
         switch (kind) {
+            case "dial": total=2+level; break;
             case "math": total=1+level; makeProblem(); break;
             case "memory": total=3+level*2; break;
             case "shake": total=5+level*5; break;

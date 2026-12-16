@@ -600,7 +600,7 @@ class Preferences extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
                 child: Text(
-                  '首次使用请锁屏试响。若系统限制后台运行，请允许自启动，并检查省电和勿扰模式。强行停止应用后，请重新打开并确认闹钟。\n\n每个闹钟都可自定响铃时间，试响最多 1 分钟。任务页面和通知栏均可紧急停止。相机只在扫码和拍照时使用，数据保留在本机。',
+                  '首次使用请锁屏试响。若系统限制后台运行，请允许自启动，并检查省电和勿扰模式。强行停止应用后，请重新打开并确认闹钟。\n\n每个闹钟都可自定响铃时间，试响最多 1 分钟。任务页面和通知栏均可紧急停止。猫爪校准中金色得 2 分，绿色得 1 分，失败保留积分。',
                   style: TextStyle(
                     color: s.onSurfaceVariant,
                     height: 1.65,

@@ -8,12 +8,13 @@ if (keyFile.exists()) keyFile.withInputStream { signing.load(it) }
 android {
     namespace "app.miaomiaoling.alarm"
     compileSdk 36
+    ndkVersion "27.2.12479018"
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId "app.miaomiaoling.alarm"
+        applicationId "app.miaomiaoling.alarm.qte"
         minSdk 26
         targetSdk 36
         versionCode flutter.versionCode
@@ -39,6 +40,3 @@ android {
     }
 }
 flutter { source '../..' }
-
-// 离线解码，原始图像和码内容始终留在手机。
-dependencies { implementation files("libs/zxing-core-3.5.3.jar") }

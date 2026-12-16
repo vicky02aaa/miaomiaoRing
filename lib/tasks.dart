@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
 import 'model.dart';
 
 class WakeEditor extends StatefulWidget {
@@ -13,61 +13,15 @@ class WakeEditor extends StatefulWidget {
 
 class _WakeEditorState extends State<WakeEditor> {
   late final List<WakeTask> steps = [...widget.tasks];
-  bool capturing = false;
-
-  Future<WakeTask?> enroll(WakeTask task) async {
-    if (capturing) return null;
-    final photo = task.kind == 'photo';
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(photo ? '绑定一个起床场景' : '绑定一个固定的码'),
-        content: Text(
-          photo
-              ? '选择洗手台、书架等轮廓明显的固定场景，避免拍人或隐私物品。闹钟响起时，请从相近的角度拍摄。只保存明暗特征，原图不会写入相册。'
-              : '选一个起床后才能拿到的商品条码或二维码。下次需扫同一个码，只在手机上保存加盐摘要，不会跳转到码中网址。',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('打开相机'),
-          ),
-        ],
-      ),
-    );
-    if (go != true || !mounted) return null;
-    try {
-      setState(() => capturing = true);
-      final proof = await Book.bridge.invokeMethod<String>('bind', task.kind);
-      if (proof == null || proof.isEmpty) return null;
-      return WakeTask(task.kind, level: task.level, proof: proof);
-    } on PlatformException {
-      tip('相机暂时不可用，请检查相机权限');
-      return null;
-    } finally {
-      if (mounted) setState(() => capturing = false);
-    }
-  }
-
   Future<void> addTask(String kind) async {
     final i = steps.indexWhere((e) => e.kind == kind);
     if (i >= 0) {
       change(i);
       return;
     }
-    var task = WakeTask(kind);
-    if (task.camera) {
-      final result = await enroll(task);
-      if (result == null || !mounted) return;
-      task = result;
-    }
-    if (!mounted) return;
+    final task = WakeTask(kind);
     setState(() => steps.add(task));
-    if (kind != 'code') change(steps.length - 1);
+    change(steps.length - 1);
   }
 
   Future<void> change(int index) async {
@@ -89,23 +43,17 @@ class _WakeEditorState extends State<WakeEditor> {
                 ),
               ),
               const SizedBox(height: 10),
-              if (t.kind != 'code')
-                for (int i = 0; i < 3; i++)
-                  ListTile(
-                    leading: Icon(
-                      i == t.level
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_off,
-                    ),
-                    title: Text(levels[i]),
-                    subtitle: Text(WakeTask(t.kind, level: i).detail),
-                    onTap: () => Navigator.pop(ctx, i),
-                  ),
-              if (t.camera)
+
+              for (int i = 0; i < 3; i++)
                 ListTile(
-                  leading: Icon(t.icon),
-                  title: const Text('重新绑定'),
-                  onTap: () => Navigator.pop(ctx, 3),
+                  leading: Icon(
+                    i == t.level
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                  ),
+                  title: Text(levels[i]),
+                  subtitle: Text(WakeTask(t.kind, level: i).detail),
+                  onTap: () => Navigator.pop(ctx, i),
                 ),
               if (index > 0)
                 ListTile(
@@ -131,18 +79,13 @@ class _WakeEditorState extends State<WakeEditor> {
       ),
     );
     if (next == null || !mounted) return;
-    if (next == 3) {
-      final result = await enroll(t);
-      if (result != null && mounted) setState(() => steps[index] = result);
-      return;
-    }
     setState(() {
       if (next == 6)
         steps.removeAt(index);
       else if (next == 4 || next == 5)
         steps.insert(index + (next == 4 ? -1 : 1), steps.removeAt(index));
       else
-        steps[index] = WakeTask(t.kind, level: next, proof: t.proof);
+        steps[index] = WakeTask(t.kind, level: next);
     });
   }
 
@@ -176,7 +119,7 @@ class _WakeEditorState extends State<WakeEditor> {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: capturing ? null : () => addTask(kind),
+        onTap: () => addTask(kind),
         child: Padding(
           padding: const EdgeInsets.all(13),
           child: Column(
@@ -310,7 +253,9 @@ class _WakeEditorState extends State<WakeEditor> {
                     children: [
                       for (final kind in wakeKinds.keys)
                         SizedBox(
-                          width: (box.maxWidth - 10) / 2,
+                          width: kind == 'dial'
+                              ? box.maxWidth
+                              : (box.maxWidth - 10) / 2,
                           child: tile(kind, s),
                         ),
                     ],
@@ -319,7 +264,7 @@ class _WakeEditorState extends State<WakeEditor> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
                   child: Text(
-                    '任务中仍可紧急停止。摇动和相机任务支持改做计算题。所有任务在本机运行。',
+                    '任务中仍可紧急停止。摇动任务支持改做计算题。所有任务在本机运行。',
                     style: TextStyle(
                       color: s.onSurfaceVariant,
                       height: 1.55,

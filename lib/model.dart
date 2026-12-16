@@ -39,22 +39,18 @@ const wakeKinds = {
   'fish': ('抓住小鱼', Icons.set_meal_rounded, '点移动的小鱼'),
   'memory': ('记住猫爪', Icons.grid_view_rounded, '记住点亮顺序'),
   'shake': ('轻摇手机', Icons.vibration_rounded, '轻轻摇动手机'),
-  'code': ('扫码验证', Icons.qr_code_scanner_rounded, '扫描指定的码'),
-  'photo': ('拍照验证', Icons.photo_camera_outlined, '比对指定场景'),
+  'dial': ('猫爪校准', Icons.speed_rounded, '指针进入色带时点按 · 金色 +2，绿色 +1'),
 };
 const levels = ['简单', '标准', '挑战'];
 const fades = ['跟随设置', '直接响铃', '30 秒渐强'];
 
 class WakeTask {
-  final String kind, proof;
+  final String kind;
   final int level;
-  const WakeTask(this.kind, {this.level = 1, this.proof = ''});
-  factory WakeTask.from(Map data) => WakeTask(
-    data['kind'],
-    level: ((data['level'] as int?) ?? 1).clamp(0, 2),
-    proof: data['proof'] ?? '',
-  );
-  bool get camera => kind == 'code' || kind == 'photo';
+  const WakeTask(this.kind, {this.level = 1});
+  factory WakeTask.from(Map data) =>
+      WakeTask(data['kind'], level: ((data['level'] as int?) ?? 1).clamp(0, 2));
+
   String get name => wakeKinds[kind]!.$1;
   IconData get icon => wakeKinds[kind]!.$2;
   String get detail => switch (kind) {
@@ -62,14 +58,10 @@ class WakeTask {
     'memory' => '记住 ${3 + level * 2} 步',
     'fish' => '抓到 ${4 + level * 3} 条鱼',
     'shake' => '轻摇 ${5 + level * 5} 次',
-    'photo' => ['宽松比对', '标准比对', '严格比对'][level],
-    _ => '匹配绑定的码',
+    'dial' => '积满 ${level + 2} 分 · ${levels[level]}',
+    _ => '按提示完成',
   };
-  Map<String, dynamic> toJson() => {
-    'kind': kind,
-    'level': level,
-    if (camera) 'proof': proof,
-  };
+  Map<String, dynamic> toJson() => {'kind': kind, 'level': level};
 }
 
 String taskSummary(List<WakeTask> list) =>
@@ -113,7 +105,10 @@ class Alarm {
     // 老版本没有任务与次数设置，升级时保持原本的不限次数。
     tasks: [
       for (final t in a['tasks'] ?? [])
-        if (wakeKinds.containsKey(t['kind'])) WakeTask.from(t),
+        if (wakeKinds.containsKey(t['kind']))
+          WakeTask.from(t)
+        else if (t['kind'] == 'photo' || t['kind'] == 'code')
+          WakeTask('dial', level: t['level'] ?? 1),
     ],
     limit: a['limit'] ?? -1,
     used: a['used'] ?? 0,

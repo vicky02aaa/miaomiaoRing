@@ -448,7 +448,7 @@ class _EditorState extends State<Editor> {
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      tasks.isEmpty ? '普通关闭 · 可选 6 种任务' : taskSummary(tasks),
+                      tasks.isEmpty ? '普通关闭 · 可选 5 种任务' : taskSummary(tasks),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),

@@ -20,13 +20,13 @@ final class WakeSession {
     int size(){return tasks==null ? 0 : tasks.length();}
     boolean completed(){return step>=size();}
     private JSONObject config(){return tasks==null?null:tasks.optJSONObject(step);}
-    String proof(){return config()==null?"":config().optString("proof");}
     private void load(){
         alternative=false;
         if(completed()) {active=null;return;}
         JSONObject t=config();
         String kind=t==null?"math":t.optString("kind","math");
-        if(!kind.matches("math|memory|shake|fish|code|photo"))kind="math";
+        if(kind.equals("code")||kind.equals("photo"))kind="dial";
+        if(!kind.matches("math|memory|shake|fish|dial"))kind="math";
         active=new Challenge(kind,t==null?0:t.optInt("level"),random);
     }
     void switchToMath(){

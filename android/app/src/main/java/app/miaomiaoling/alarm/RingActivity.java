@@ -18,7 +18,7 @@ public class RingActivity extends Activity implements SensorEventListener {
     private final Handler ui=new Handler(Looper.getMainLooper());
     private SensorManager sensors;
     private WakeSession session;
-    private Challenge awaiting;
+    private Dial dial;
     private TextView hint,counter;
     private AlertDialog dialog;
     private boolean practice,resumed,dark,showing;
@@ -95,7 +95,7 @@ public class RingActivity extends Activity implements SensorEventListener {
         super.onDestroy();
     }
     private void reset(){
-        ui.removeCallbacksAndMessages(null);
+        ui.removeCallbacksAndMessages(null);dial=null;
         sensors.unregisterListener(this);
         if(dialog!=null){dialog.dismiss();dialog=null;}
     }
@@ -188,8 +188,7 @@ public class RingActivity extends Activity implements SensorEventListener {
             case "memory":title="记住猫爪";desc="记住亮起的顺序";break;
             case "fish":title="抓住小鱼";desc="每次点中小鱼，它会换一个位置";break;
             case "shake":title="轻摇手机";desc="握稳手机，轻轻来回摇动";break;
-            case "code":title="扫码验证";desc="扫描设置时绑定的同一个码";break;
-            default:title="拍照验证";desc="以相近角度拍摄绑定的场景";
+            default:title="猫爪校准";desc="指针进入色带时点圆盘 · 金色 +2，绿色 +1";
         }
         add(holder,text(title,25,ink,true),14);
         hint=text(desc,14,muted,false);
@@ -201,21 +200,28 @@ public class RingActivity extends Activity implements SensorEventListener {
             grid(holder,2,ch);
         }else if(ch.kind.equals("memory")||ch.kind.equals("fish")){
             grid(holder,ch.kind.equals("fish")?3:2,ch);
+        }else if(ch.kind.equals("dial")){
+            dial=new Dial(this,ch.level,dark,points->{
+                if(!current()||!resumed||ch!=session.active||dial==null)return;
+                ch.count=Math.min(ch.total,ch.count+points);
+                hint.setText(points==2?"完美校准  +2":points==1?"普通校准  +1":"校准失败 · 本轮重试");
+                counter.setText("积分 "+ch.count+" / "+ch.total);
+                ui.postDelayed(()->{
+                    if(!current()||dial==null||ch!=session.active)return;
+                    if(ch.done())advance();
+                    else{hint.setText("指针进入色带时点圆盘 · 金色 +2，绿色 +1");dial.next();}
+                },790);
+            });
+            holder.addView(dial,new LinearLayout.LayoutParams(-1,dp(222)));
+            counter.setText("积分 "+ch.count+" / "+ch.total);
+            if(ch.done())ui.post(()->{if(current()&&ch==session.active)advance();});
+            else dial.next();
         }else{
             ImageView cat=new ImageView(this);cat.setImageResource(R.drawable.cat);
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(96),dp(96));p.topMargin=dp(18);holder.addView(cat,p);
-            if(ch.kind.equals("shake")){
-                Sensor sensor=sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-                if(sensor==null || !sensors.registerListener(this,sensor,SensorManager.SENSOR_DELAY_GAME))
-                    hint.setText("未检测到加速度传感器");
-            }else{
-                add(holder,action(ch.kind.equals("photo")?"拍照比对":"扫描验证",RED,Color.WHITE,v->{
-                    if(!current() || ch!=session.active)return;
-                    awaiting=ch;
-                    startActivityForResult(new Intent(this,CaptureActivity.class).putExtra("ringing",!practice)
-                        .putExtra("kind",ch.kind).putExtra("level",ch.level).putExtra("proof",session.proof()),622);
-                }),16);
-            }
+            Sensor sensor=sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            if(sensor==null || !sensors.registerListener(this,sensor,SensorManager.SENSOR_DELAY_GAME))
+                hint.setText("未检测到加速度传感器");
             add(holder,action("不方便操作？改做计算题",card,accent,v->{
                 if(current() && ch==session.active){session.switchToMath();draw();}
             }),9);
@@ -264,13 +270,6 @@ public class RingActivity extends Activity implements SensorEventListener {
             ui.postDelayed(()->{showing=false;hint.setText("轮到你了，按刚才的顺序点按");counter.setText(status(ch));},delay);
             add(holder,action("再看一次",Color.TRANSPARENT,accent,v->{ch.count=0;draw();}),4);
         }
-    }
-    @Override protected void onActivityResult(int code,int status,Intent data){
-        super.onActivityResult(code,status,data);
-        if(code!=622 || !current() || awaiting==null || awaiting!=session.active)return;
-        awaiting=null;
-        if(status==RESULT_OK)advance();
-        else if(status==CaptureActivity.ALT)session.switchToMath();
     }
     @Override public void onSensorChanged(SensorEvent e){
         if(!current()||!resumed||session.active==null)return;

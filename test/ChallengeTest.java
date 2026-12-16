@@ -1,18 +1,10 @@
 package app.miaomiaoling.alarm;
 
 import java.util.*;
-import com.google.zxing.*;
-import com.google.zxing.common.BitMatrix;
 
 public final class ChallengeTest {
     private static void check(boolean ok,String name) {
         if(!ok)throw new AssertionError(name);
-    }
-    private static byte[] image(String content,BarcodeFormat format,int w,int h)throws Exception{
-        BitMatrix matrix=new MultiFormatWriter().encode(content,format,w,h);
-        byte[] y=new byte[w*h];
-        for(int i=0;i<w;i++)for(int j=0;j<h;j++)y[j*w+i]=(byte)(matrix.get(i,j)?0:255);
-        return y;
     }
     public static void main(String[] args)throws Exception{
         Random random=new Random(17);
@@ -46,28 +38,18 @@ public final class ChallengeTest {
             }
             check(shake.done(),"计数达标");
         }
-        String code="Miao-Shelf";
-        String bound=Proof.bindCode(code);
-        check(!bound.contains(code) && !bound.equals(Proof.bindCode(code)),"随机盐");
-        check(!Proof.verifyCode(bound,"bad") && Proof.verifyCode(bound,code),"正确和错误码");
-        check(code.equals(Proof.decode(image(code,BarcodeFormat.QR_CODE,384,384),384,384)),"QR 识别");
-        byte[] barcode=image("6901234567892",BarcodeFormat.EAN_13,480,240);
-        check("6901234567892".equals(Proof.decode(barcode,480,240)),"EAN13");
-        byte[] rotated=new byte[barcode.length];
-        for(int y=0;y<240;y++)for(int x=0;x<480;x++)rotated[x*240+239-y]=barcode[y*480+x];
-        check("6901234567892".equals(Proof.decode(rotated,240,480)),"竖向条码");
-        byte[] a=new byte[240*240],b=a.clone(),c=a.clone();
-        check(Proof.sample(a,240,240)==null,"不能绑定全黑帧");
-        for(int j=0;j<240;j++)for(int i=0;i<240;i++){
-            int value=((i/32+j/70)%2==0?53:159)+(i+j)/12;
-            a[j*240+i]=(byte)value;
-            b[j*240+i]=(byte)(value+17);
-            c[j*240+i]=(byte)(j<120?53:187);
+        for(int level=0;level<3;level++)for(int n=0;n<200;n++){
+            Calibration q=new Calibration(level,random);
+            check(q.grade(-1)==0&&q.grade(q.duration)==0,"过早或超时");
+            check(q.gradeAngle(q.center)==2,"中心");
+            for(int side:new int[]{-1,1}){
+                check(q.gradeAngle(q.center+side*q.gold)==2,"金色边界");
+                check(q.gradeAngle(q.center+side*(q.gold+1))==1,"普通区域");
+                check(q.gradeAngle(q.center+side*q.wide)==1,"外边界");
+                check(q.gradeAngle(q.center+side*(q.wide+1))==0,"偏离");
+            }
+            check(q.grade(Math.round(q.center*q.duration/360f))==2,"按时间判断");
         }
-        String ref=Proof.sample(a,240,240);
-        check(Proof.matches(ref,Proof.sample(b,240,240),2),"光线变化");
-        check(!Proof.matches(ref,Proof.sample(c,240,240),0),"不同场景");
-        check(!Proof.matches("bad",ref,0),"异常特征");
-        System.out.println("Challenge tests passed: math, memory, fish, movement, QR, EAN, photo");
+        System.out.println("Challenge tests and 600 calibration rounds passed");
     }
 }

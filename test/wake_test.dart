@@ -6,6 +6,19 @@ import 'package:miaomiaoling/model.dart';
 import 'package:miaomiaoling/tasks.dart';
 
 void main() {
+  test('读取旧相机任务时保留原有顺序和难度，去掉绑定数据', () {
+    final src = jsonDecode(const Alarm(hour: 6, minute: 30).encode())
+      ..['at'] = 0;
+    src['tasks'] = [
+      {'kind': 'code', 'proof': 'old'},
+      {'kind': 'memory'},
+      {'kind': 'photo', 'level': 2, 'proof': 'old'},
+    ];
+    final alarm = Alarm.read(src);
+    expect(alarm.tasks.map((t) => t.kind), ['dial', 'memory', 'dial']);
+    expect(alarm.tasks.last.level, 2);
+    expect(alarm.encode(), isNot(contains('proof')));
+  });
   test('升级前的记录仍然普通关闭且不限次数', () {
     final old = Alarm.read({
       'id': 8,
@@ -26,7 +39,7 @@ void main() {
     expect(old.time, '06:45');
     expect(jsonDecode(old.encode(false))['enabled'], false);
   });
-  test('独立配置切换开关不会丢失任务和绑定', () {
+  test('独立配置切换开关不会丢失任务和难度', () {
     const a = Alarm(
       id: 3,
       hour: 8,
@@ -34,16 +47,11 @@ void main() {
       limit: 1,
       duration: 3,
       fadeMode: 2,
-      tasks: [
-        WakeTask('code', proof: 'abc'),
-        WakeTask('memory', level: 2),
-        WakeTask('photo', proof: 'xyz'),
-      ],
+      tasks: [WakeTask('math'), WakeTask('memory', level: 2), WakeTask('dial')],
     );
     final raw = jsonDecode(a.encode(false))..['at'] = 0;
     final b = Alarm.read(raw);
-    expect(b.tasks.map((t) => t.kind), ['code', 'memory', 'photo']);
-    expect(b.tasks.last.proof, 'xyz');
+    expect(b.tasks.map((t) => t.kind), ['math', 'memory', 'dial']);
     expect(b.tasks[1].level, 2);
     expect(b.limit, 1);
     expect(b.duration, 3);
@@ -84,7 +92,6 @@ void main() {
           }
           if (call.method == 'practice')
             practice = jsonDecode(call.arguments)['tasks'];
-          if (call.method == 'bind') return null;
           return jsonEncode(raw);
         });
     await b.run('state');
@@ -100,8 +107,6 @@ void main() {
 
     await tap('添加闹钟');
     await tap('唤醒任务');
-    await tap('扫码验证');
-    await tap('打开相机');
     expect(find.text('使用普通关闭'), findsOneWidget);
     await tap('算一算');
     await tap('简单');
@@ -129,21 +134,16 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('小屏组合六项任务，模拟绑定、取消试响和切换普通关闭', (t) async {
+  testWidgets('小屏组合五项任务、取消试响和切换普通关闭', (t) async {
     t.view.physicalSize = const Size(320, 568);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final book = Book()..ready = true;
-    final captured = <String>[];
     final calls = <String>[];
     List<dynamic>? trial;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(Book.bridge, (call) async {
           calls.add(call.method);
-          if (call.method == 'bind') {
-            captured.add(call.arguments);
-            return 'sample-${call.arguments}';
-          }
           if (call.method == 'test')
             trial = jsonDecode(call.arguments)['tasks'];
           return jsonEncode({
@@ -184,22 +184,16 @@ void main() {
 
     await t.drag(find.byType(ListView), const Offset(0, -650));
     await t.pumpAndSettle();
-    await tap('扫码验证');
-    await tap('打开相机');
-    await tap('拍照验证');
-    await tap('打开相机');
+    await tap('猫爪校准');
     await tap('挑战');
-    expect(captured, ['code', 'photo']);
     await tap('15 秒试响');
     expect(trial!.map((e) => e['kind']), wakeKinds.keys);
-    expect(trial!.last['proof'], 'sample-photo');
     expect(trial!.last['level'], 2);
-    expect(trial![4]['proof'], 'sample-code');
     await tap('取消试响');
     expect(book.test, 0);
     await tap('普通关闭');
     expect(find.text('使用普通关闭'), findsOneWidget);
-    expect(calls, ['bind', 'bind', 'test', 'cancelTest']);
+    expect(calls, ['test', 'cancelTest']);
     await t.pumpWidget(const SizedBox.shrink());
   });
 }

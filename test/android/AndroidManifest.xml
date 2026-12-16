@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.miaomiaoling.smoke">
     <application android:label="喵喵铃 探测测试" android:hasCode="true"/>
-    <instrumentation android:name="app.miaomiaoling.alarm.AlarmSmoke" android:targetPackage="app.miaomiaoling.alarm"/>
-    <instrumentation android:name="app.miaomiaoling.alarm.UpgradeCheck" android:targetPackage="app.miaomiaoling.alarm"/>
+    <instrumentation android:name="app.miaomiaoling.alarm.AlarmSmoke" android:targetPackage="app.miaomiaoling.alarm.qte"/>
+    <instrumentation android:name="app.miaomiaoling.alarm.UpgradeCheck" android:targetPackage="app.miaomiaoling.alarm.qte"/>
 </manifest>

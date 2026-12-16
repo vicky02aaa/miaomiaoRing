@@ -19,7 +19,7 @@ public final class MainActivity extends FlutterActivity {
     private MethodChannel channel;
     Player preview;
     private boolean triedNotifications;
-    private MethodChannel.Result captureResult, importResult;
+    private MethodChannel.Result importResult;
     @Override public void configureFlutterEngine(FlutterEngine engine) {
         super.configureFlutterEngine(engine);
         book=new AlarmBook(this);
@@ -70,12 +70,6 @@ public final class MainActivity extends FlutterActivity {
                 case "practice":
                     startActivity(new Intent(this,PracticeActivity.class).putExtra("alarm",(String)call.arguments));
                     break;
-                case "bind":
-                    if(captureResult!=null){result.error("camera","相机正在使用",null);return;}
-                    startActivityForResult(new Intent(this,CaptureActivity.class)
-                        .putExtra("kind",(String)call.arguments).putExtra("bind",true),621);
-                    captureResult=result;
-                    return;
                 case "cancelTest": book.remove(0);break;
                 case "importSound":
                     if(importResult!=null){result.error("busy","正在导入",null);return;}
@@ -123,11 +117,6 @@ public final class MainActivity extends FlutterActivity {
                 }catch(Exception e){runOnUiThread(()->reply.error("audio","无法导入，请选择手机可播放且不超过 50 MB 的音频",null));}
             }).start();
             return;
-        }
-        if(code==621 && captureResult!=null){
-            MethodChannel.Result pending=captureResult;
-            captureResult=null;
-            pending.success(status==RESULT_OK && data!=null?data.getStringExtra("proof"):null);
         }
     }
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants) {
