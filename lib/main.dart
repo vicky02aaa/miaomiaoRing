@@ -272,6 +272,38 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           color: a.snoozing ? s.primary : s.onSurfaceVariant,
                         ),
                       ),
+                      if (a.tasks.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 7),
+                          child: Row(
+                            children: [
+                              Icon(a.tasks.first.icon, size: 16, color: ink),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  taskSummary(a.tasks),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: a.enabled
+                                        ? s.primary
+                                        : s.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (a.snoozing && a.limit >= 0)
+                        Text(
+                          "已贪睡 ${a.used} / ${a.limit} 次",
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: s.onSurfaceVariant,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -568,7 +600,7 @@ class Preferences extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 16, 8, 16),
                 child: Text(
-                  '首次使用请锁屏试响。若系统限制后台运行，请允许自启动，并检查省电和勿扰模式。强行停止应用后，请重新打开并确认闹钟。\n\n普通闹钟持续响铃最多 10 分钟，试响最多 1 分钟。数据仅保存在本机。',
+                  '首次使用请锁屏试响。若系统限制后台运行，请允许自启动，并检查省电和勿扰模式。强行停止应用后，请重新打开并确认闹钟。\n\n每个闹钟都可自定响铃时间，试响最多 1 分钟。任务页面和通知栏均可紧急停止。相机只在扫码和拍照时使用，数据保留在本机。',
                   style: TextStyle(
                     color: s.onSurfaceVariant,
                     height: 1.65,
@@ -578,7 +610,7 @@ class Preferences extends StatelessWidget {
               ),
               Center(
                 child: Text(
-                  '喵喵铃  0.1.0',
+                  '喵喵铃  0.2.0',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),

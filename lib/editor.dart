@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 import 'model.dart';
+import 'tasks.dart';
 
 class Editor extends StatefulWidget {
   final Alarm? alarm;
@@ -14,6 +15,8 @@ class Editor extends StatefulWidget {
 class _EditorState extends State<Editor> {
   late int hour, minute, days, tone, snooze;
   late bool vibrate;
+  late int limit, duration, fade;
+  late List<WakeTask> tasks;
   bool busy = false;
   late TextEditingController label;
   late FixedExtentScrollController hours, minutes;
@@ -33,6 +36,10 @@ class _EditorState extends State<Editor> {
     tone = a.tone;
     snooze = a.snooze;
     vibrate = a.vibrate;
+    tasks = a.tasks;
+    limit = a.limit;
+    duration = a.duration;
+    fade = a.fadeMode;
     label = TextEditingController(text: widget.alarm?.label ?? '');
     hours = FixedExtentScrollController(initialItem: hour);
     minutes = FixedExtentScrollController(initialItem: minute);
@@ -47,21 +54,53 @@ class _EditorState extends State<Editor> {
     super.dispose();
   }
 
+  Alarm makeAlarm(List<WakeTask> list) => Alarm(
+    id: widget.alarm?.id ?? 0,
+    hour: hour,
+    minute: minute,
+    days: days,
+    tone: tone,
+    snooze: snooze,
+    vibrate: vibrate,
+    tasks: list,
+    limit: limit,
+    duration: duration,
+    fadeMode: fade,
+    label: label.text.trim().isEmpty ? '起床啦' : label.text.trim(),
+  );
+
+  Future<void> wake() async {
+    final result = await Navigator.push<List<WakeTask>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WakeEditor(tasks, widget.book, makeAlarm),
+      ),
+    );
+    if (mounted && result != null) setState(() => tasks = result);
+  }
+
+  Future<void> rules() async {
+    final result = await Navigator.push<(int, int, int, int)>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RuleEditor(snooze, limit, duration, fade),
+      ),
+    );
+    if (mounted && result != null)
+      setState(() {
+        snooze = result.$1;
+        limit = result.$2;
+        duration = result.$3;
+        fade = result.$4;
+      });
+  }
+
   Future<void> save() async {
     if (busy) return;
     FocusScope.of(context).unfocus();
     if (!await widget.book.allowed(context) || !mounted) return;
     setState(() => busy = true);
-    final a = Alarm(
-      id: widget.alarm?.id ?? 0,
-      hour: hour,
-      minute: minute,
-      days: days,
-      tone: tone,
-      snooze: snooze,
-      vibrate: vibrate,
-      label: label.text.trim().isEmpty ? '起床啦' : label.text.trim(),
-    );
+    final a = makeAlarm(tasks);
     final ok = await widget.book.run('save', a.encode());
     if (!mounted) return;
     if (ok) {
@@ -331,6 +370,32 @@ class _EditorState extends State<Editor> {
                 ),
                 const SizedBox(height: 16),
                 group([
+                  ListTile(
+                    leading: Icon(Icons.pets_rounded, color: s.primary),
+                    title: const Text(
+                      '唤醒任务',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      tasks.isEmpty ? '普通关闭 · 可选 6 种任务' : taskSummary(tasks),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onTap: wake,
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.snooze_rounded, color: s.primary),
+                    title: const Text('响铃与贪睡'),
+                    subtitle: Text(
+                      '${snoozeSummary(snooze, limit)}\n最长响铃 $duration 分钟 · ${fades[fade]}',
+                    ),
+                    onTap: rules,
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                  ),
+                ]),
+                const SizedBox(height: 12),
+                group([
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(
@@ -350,23 +415,6 @@ class _EditorState extends State<Editor> {
                     title: const Text('铃声'),
                     trailing: Text(tones[tone]),
                     onTap: selectTone,
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.snooze_rounded),
-                    title: const Text('贪睡'),
-                    trailing: DropdownButtonHideUnderline(
-                      child: DropdownButton<int>(
-                        value: snooze,
-                        items: [
-                          for (final n in [0, 1, 3, 5, 10, 15])
-                            DropdownMenuItem(
-                              value: n,
-                              child: Text(n == 0 ? '关闭' : '$n 分钟'),
-                            ),
-                        ],
-                        onChanged: (v) => setState(() => snooze = v ?? snooze),
-                      ),
-                    ),
                   ),
                   SwitchListTile(
                     secondary: const Icon(Icons.vibration_rounded),

@@ -10,6 +10,15 @@ import java.util.*;
 final class Proof {
     private static final int SIDE=12;
     static String decode(byte[] frame,int w,int h) {
+        if(frame==null || w<=0 || h<=0 || frame.length<w*h)return null;
+        String value=scan(frame,w,h);
+        if(value!=null)return value;
+        // 竖屏取景与传感器方向不同，第二遍旋转亮度平面来识别垂直的一维码。
+        byte[] r=new byte[w*h];
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++)r[x*h+h-1-y]=frame[y*w+x];
+        return scan(r,h,w);
+    }
+    private static String scan(byte[] frame,int w,int h){
         PlanarYUVLuminanceSource source=new PlanarYUVLuminanceSource(frame,w,h,0,0,w,h,false);
         Map<DecodeHintType,Object> hints=new EnumMap<>(DecodeHintType.class);
         hints.put(DecodeHintType.TRY_HARDER,true);
@@ -56,6 +65,12 @@ final class Proof {
         }
         mean/=cells.length;
         if(mean<35 || mean>227 || second/cells.length-mean*mean<180)return null;
+        // 每格只保留相对平均值的四档明暗，不记录像素原值和颜色。
+        double deviation=Math.sqrt(second/cells.length-mean*mean);
+        for(int i=0;i<cells.length;i++){
+            double v=((cells[i]&255)-mean)/deviation;
+            cells[i]=(byte)(v<-.75?0:v<0?1:v<.75?2:3);
+        }
         return Base64.getEncoder().encodeToString(cells);
     }
     // 使用归一化相关度来容忍轻微光照变化和约一个格子的偏移。
