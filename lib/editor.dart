@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 import 'model.dart';
@@ -13,6 +15,7 @@ class Editor extends StatefulWidget {
 }
 
 class _EditorState extends State<Editor> {
+  late bool phones;
   late int hour, minute, days, tone, snooze;
   late bool vibrate;
   late int limit, duration, fade;
@@ -34,6 +37,7 @@ class _EditorState extends State<Editor> {
     minute = a.minute;
     days = a.days;
     tone = a.tone;
+    phones = a.phones;
     snooze = a.snooze;
     vibrate = a.vibrate;
     tasks = a.tasks;
@@ -60,6 +64,7 @@ class _EditorState extends State<Editor> {
     minute: minute,
     days: days,
     tone: tone,
+    phones: phones,
     snooze: snooze,
     vibrate: vibrate,
     tasks: list,
@@ -197,32 +202,98 @@ class _EditorState extends State<Editor> {
   }
 
   Future<void> selectTone() async {
+    final book = widget.book;
     final selected = await showModalBottomSheet<int>(
       context: context,
+      isScrollControlled: true,
       builder: (c) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(20),
-              child: Text(
-                '选择铃声',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-            ),
-            for (int i = 0; i < tones.length; i++)
-              ListTile(
-                leading: IconButton(
-                  tooltip: '试听${tones[i]}',
-                  onPressed: () => widget.book.run('preview', i),
-                  icon: const Icon(Icons.play_circle_outline_rounded),
+        child: FractionallySizedBox(
+          heightFactor: .78,
+          child: ListenableBuilder(
+            listenable: book,
+            builder: (context, _) => ListView(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              children: [
+                Center(
+                  child: Text('选择铃声', style: Theme.of(c).textTheme.titleLarge),
                 ),
-                title: Text(tones[i]),
-                trailing: i == tone ? const Icon(Icons.check_rounded) : null,
-                onTap: () => Navigator.pop(c, i),
-              ),
-            const SizedBox(height: 16),
-          ],
+                ListTile(
+                  leading: const Icon(Icons.audio_file_outlined),
+                  title: const Text('导入本地音频'),
+                  subtitle: const Text('复制到应用内 · 单个文件最多 50 MB'),
+                  onTap: () async {
+                    try {
+                      final id = await Book.bridge.invokeMethod<int>(
+                        'importSound',
+                      );
+                      if (id == null) return;
+                      await book.run('state');
+                      if (c.mounted) Navigator.pop(c, id);
+                    } on PlatformException catch (e) {
+                      tip(e.message ?? '导入失败');
+                    }
+                  },
+                ),
+                const Divider(),
+                for (final i in [
+                  ...book.sounds.keys.toList().reversed,
+                  0,
+                  1,
+                  2,
+                ])
+                  ListTile(
+                    leading: IconButton(
+                      tooltip: '试听${book.soundName(i)}',
+                      onPressed: () => book.run(
+                        'preview',
+                        jsonEncode({'tone': i, 'phones': phones}),
+                      ),
+                      icon: const Icon(Icons.play_circle_outline_rounded),
+                    ),
+                    title: Text(
+                      book.soundName(i),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    selected: i == tone,
+                    trailing: i == tone
+                        ? const Icon(Icons.check_rounded)
+                        : i < 3
+                        ? null
+                        : IconButton(
+                            tooltip: '删除导入的副本',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () async {
+                              final yes = await showDialog<bool>(
+                                context: c,
+                                builder: (d) => AlertDialog(
+                                  title: const Text('删除音频副本？'),
+                                  content: const Text(
+                                    '原文件不受影响。正在使用的铃声需要先更换并保存。',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(d),
+                                      child: const Text('取消'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(d, true),
+                                      child: const Text('删除'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (yes == true && c.mounted) {
+                                Navigator.pop(c);
+                                await book.run('removeSound', i);
+                              }
+                            },
+                          ),
+                    onTap: () => Navigator.pop(c, i),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -413,8 +484,24 @@ class _EditorState extends State<Editor> {
                   ListTile(
                     leading: const Icon(Icons.music_note_outlined),
                     title: const Text('铃声'),
-                    trailing: Text(tones[tone]),
+                    subtitle: Text(
+                      widget.book.soundName(tone),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
                     onTap: selectTone,
+                  ),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.headphones_rounded),
+                    title: const Text('耳机模式'),
+                    subtitle: Text(
+                      phones
+                          ? '使用媒体音量。无耳机或断开时改为振动。蓝牙音箱也可能被识别，请先试听。'
+                          : '仅在确认耳机输出后播放',
+                    ),
+                    value: phones,
+                    onChanged: (v) => setState(() => phones = v),
                   ),
                   SwitchListTile(
                     secondary: const Icon(Icons.vibration_rounded),

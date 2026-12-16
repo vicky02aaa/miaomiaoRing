@@ -69,12 +69,13 @@ public final class RingService extends Service {
         session=new WakeSession(a);
         token=UUID.randomUUID().toString();
         boolean tasks=session.size()>0;
+        boolean phones=a.optBoolean("phones");
         Intent show=new Intent(this,RingActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent page=PendingIntent.getActivity(this,1,show,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder b=new Notification.Builder(this,CHANNEL)
             .setSmallIcon(R.drawable.notify).setContentTitle(a.optString("label","喵喵铃"))
-            .setContentText(tasks?"完成唤醒任务 · 点按打开":"闹钟正在响铃 · 点按打开").setCategory(Notification.CATEGORY_ALARM)
+            .setContentText(phones?"耳机模式 · 无耳机时仅振动提醒":tasks?"完成唤醒任务 · 点按打开":"闹钟正在响铃 · 点按打开").setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(page).setFullScreenIntent(page,true);
         if(WakeSession.canSnooze(a)) b.addAction(button(SNOOZE,WakeSession.snoozeLabel(a)));
@@ -87,12 +88,12 @@ public final class RingService extends Service {
         startForeground(NOTIFICATION,b.build());
         int duration=WakeSession.duration(a);
         wake.acquire((duration+1)*60*1000L);
-        audio.requestAudioFocus(focus);
+        if(!phones)audio.requestAudioFocus(focus);
         if(MainActivity.resumed!=null) {
             MainActivity.resumed.preview.stop();
             MainActivity.resumed.startActivity(show);
         }
-        player.play(a.optInt("tone"),true,WakeSession.fade(a,book.store.getBoolean("fade",false)));
+        player.play(a.optInt("tone"),true,WakeSession.fade(a,book.store.getBoolean("fade",false)),phones);
         if(a.optBoolean("vibrate")) vibrate(this);
         if(screen!=null) screen.update(session);
         timer.postDelayed(()->finishRing(false),duration*60000L);

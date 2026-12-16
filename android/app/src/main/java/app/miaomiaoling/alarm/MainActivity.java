@@ -19,7 +19,7 @@ public final class MainActivity extends FlutterActivity {
     private MethodChannel channel;
     Player preview;
     private boolean triedNotifications;
-    private MethodChannel.Result captureResult;
+    private MethodChannel.Result captureResult, importResult;
     @Override public void configureFlutterEngine(FlutterEngine engine) {
         super.configureFlutterEngine(engine);
         book=new AlarmBook(this);
@@ -40,7 +40,7 @@ public final class MainActivity extends FlutterActivity {
         }
         NotificationManager nm=getSystemService(NotificationManager.class);
         NotificationChannel ch=nm.getNotificationChannel(RingService.CHANNEL);
-        return new JSONObject().put("alarms",list).put("test",test)
+        return new JSONObject().put("alarms",list).put("sounds",Sounds.list(book)).put("test",test)
             .put("fade",book.store.getBoolean("fade",false)).put("theme",book.store.getInt("theme",0))
             .put("exact",book.exact()).put("notifications",nm.areNotificationsEnabled() &&
                 ch!=null && ch.getImportance()>=NotificationManager.IMPORTANCE_HIGH)
@@ -77,7 +77,19 @@ public final class MainActivity extends FlutterActivity {
                     captureResult=result;
                     return;
                 case "cancelTest": book.remove(0);break;
-                case "preview": preview.play((int)call.arguments,false,false);break;
+                case "importSound":
+                    if(importResult!=null){result.error("busy","正在导入",null);return;}
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE),624);
+                    importResult=result;return;
+                case "removeSound":
+                    preview.stop();
+                    try{Sounds.remove(book,(int)call.arguments);}
+                    catch(Exception e){result.error("sound",e.getMessage(),null);return;}
+                    break;
+                case "preview":
+                    JSONObject sample=new JSONObject((String)call.arguments);
+                    preview.play(sample.optInt("tone"),false,false,sample.optBoolean("phones"));break;
                 case "quiet": preview.stop();break;
                 case "theme": book.store.edit().putInt("theme",(int)call.arguments).apply();break;
                 case "fade": book.store.edit().putBoolean("fade",(boolean)call.arguments).apply();break;
@@ -101,6 +113,17 @@ public final class MainActivity extends FlutterActivity {
     }
     @Override protected void onActivityResult(int code,int status,Intent data){
         super.onActivityResult(code,status,data);
+        if(code==624 && importResult!=null){
+            MethodChannel.Result reply=importResult;importResult=null;
+            if(status!=RESULT_OK||data==null||data.getData()==null){reply.success(null);return;}
+            new Thread(()->{
+                try{
+                    int id=Sounds.add(book,data.getData());
+                    runOnUiThread(()->reply.success(id));
+                }catch(Exception e){runOnUiThread(()->reply.error("audio","无法导入，请选择手机可播放且不超过 50 MB 的音频",null));}
+            }).start();
+            return;
+        }
         if(code==621 && captureResult!=null){
             MethodChannel.Result pending=captureResult;
             captureResult=null;

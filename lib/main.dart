@@ -266,7 +266,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       Text(
                         a.snoozing
                             ? '贪睡至 ${hm(a.next.hour, a.next.minute)}'
-                            : '${cycle(a.days)}  ·  ${tones[a.tone]}',
+                            : '${cycle(a.days)}  ·  ${a.phones ? "耳机 · " : ""}${book.soundName(a.tone)}',
                         style: TextStyle(
                           fontSize: 13,
                           color: a.snoozing ? s.primary : s.onSurfaceVariant,

@@ -80,7 +80,7 @@ String snoozeSummary(int minutes, int limit) => minutes == 0
 
 class Alarm {
   final int id, hour, minute, days, tone, snooze, at;
-  final bool enabled, vibrate, snoozing;
+  final bool enabled, vibrate, snoozing, phones;
   final String label;
   final List<WakeTask> tasks;
   final int limit, used, duration, fadeMode;
@@ -97,6 +97,7 @@ class Alarm {
     this.used = 0,
     this.duration = 10,
     this.fadeMode = 0,
+    this.phones = false,
     this.vibrate = true,
     this.enabled = true,
     this.at = 0,
@@ -118,6 +119,7 @@ class Alarm {
     used: a['used'] ?? 0,
     duration: a['duration'] ?? 10,
     fadeMode: a['fadeMode'] ?? 0,
+    phones: a['phones'] == true,
     vibrate: a['vibrate'],
     enabled: a['enabled'],
     at: a['at'],
@@ -136,6 +138,7 @@ class Alarm {
     'limit': limit,
     'duration': duration,
     'fadeMode': fadeMode,
+    'phones': phones,
     'vibrate': vibrate,
     'enabled': on ?? enabled,
   });
@@ -167,6 +170,9 @@ class Book extends ChangeNotifier {
       fade = false,
       ringing = false,
       ready = false;
+  Map<int, String> sounds = {};
+  String soundName(int i) =>
+      i >= 0 && i < tones.length ? tones[i] : sounds[i] ?? '音频不可用';
   List<Alarm> alarms = [];
   Alarm? get next {
     final on = alarms.where((a) => a.enabled).toList()
@@ -191,6 +197,10 @@ class Book extends ChangeNotifier {
       final raw = await bridge.invokeMethod<String>(method, data);
       if (method == 'preview' || method == 'quiet') return true;
       final r = jsonDecode(raw!);
+      sounds = {
+        for (final e in (r['sounds'] ?? {}).entries)
+          int.parse(e.key): e.value as String,
+      };
       exact = r['exact'];
       notifications = r['notifications'];
       full = r['full'];

@@ -1,12 +1,13 @@
 package app.miaomiaoling.alarm;
 
-import android.content.Context;
+import android.content.*;
+import android.widget.Toast;
 import android.media.*;
 import android.net.Uri;
 import android.os.*;
 import android.util.Log;
 
-// 始终使用闹钟音频通道。仅读取系统音量，绝不修改用户的系统设置。
+// 普通模式走闹钟通道，耳机模式走媒体通道。仅读取系统音量，绝不修改用户的系统设置。
 final class Player {
     static final AudioAttributes AUDIO=new AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
@@ -14,41 +15,90 @@ final class Player {
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final Context app;
     Player(Context c){ app=c; }
-    void play(int tone,boolean loop,boolean fade) {
+    private BroadcastReceiver noisy;
+    private static final AudioAttributes MEDIA=new AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
+    private int route(MediaPlayer mp){
+        try{
+            AudioDeviceInfo d;
+            if(Build.VERSION.SDK_INT>=36){
+                java.util.List<AudioDeviceInfo> devices=mp.getRoutedDevices();
+                if(devices.size()!=1)return -1;
+                d=devices.get(0);
+            }else d=mp.getRoutedDevice();
+            return d!=null&&OutputPolicy.accept(d.getType())?d.getId():-1;
+        }catch(RuntimeException ignored){return -1;}
+    }
+    private void silent(boolean loop){
+        stop();
+        if(loop)RingService.vibrate(app);
+        else Toast.makeText(app,"未确认耳机输出，请检查连接和媒体音量",Toast.LENGTH_LONG).show();
+    }
+    // 先静音启动，再读取实际路由。断开后本轮不恢复音频。
+    private void begin(MediaPlayer mp,boolean phones,boolean loop,boolean fade){
+        if(mp!=player)return;
+        int id=phones?route(mp):0;
+        if(phones){
+            if(id<0||app.getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_MUSIC)==0){
+                silent(loop);return;
+            }
+            mp.addOnRoutingChangedListener((AudioRouting.OnRoutingChangedListener)r->{
+                if(player==mp&&route(mp)!=id)silent(loop);
+            },timer);
+        }
+        float start=fade?.12f:1f;
+        mp.setVolume(start,start);
+        if(fade)for(int i=1;i<=30;i++){
+            final float v=start+(1-start)*i/30;
+            timer.postDelayed(()->{if(player==mp)mp.setVolume(v,v);},1000L*i);
+        }
+        if(!loop)timer.postDelayed(this::stop,5000);
+    }
+    void play(int tone,boolean loop,boolean fade,boolean phones) {
         stop();
         try {
             Uri uri = tone==2 ? RingtoneManager.getActualDefaultRingtoneUri(app,RingtoneManager.TYPE_ALARM) : null;
             if (uri==null) uri=Uri.parse("android.resource://"+app.getPackageName()+"/"+
                 (tone==1 ? R.raw.bells : R.raw.dawn));
             MediaPlayer p=player=new MediaPlayer();
-            p.setAudioAttributes(AUDIO);
-            p.setDataSource(app,uri);
+            p.setAudioAttributes(phones?MEDIA:AUDIO);
+            if(phones){
+                noisy=new BroadcastReceiver(){
+                    @Override public void onReceive(Context c,Intent i){if(player==p)silent(loop);}
+                };
+                IntentFilter filter=new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+                if(Build.VERSION.SDK_INT>=33)app.registerReceiver(noisy,filter,Context.RECEIVER_NOT_EXPORTED);
+                else app.registerReceiver(noisy,filter);
+            }
+            if(tone>=3)p.setDataSource(Sounds.file(app,tone).getAbsolutePath());
+            else p.setDataSource(app,uri);
             p.setLooping(loop);
-            p.setOnErrorListener((mp,what,extra)->{ if(player==mp) fallback(tone,loop,fade); return true; });
+            p.setOnErrorListener((mp,what,extra)->{ if(player==mp) fallback(tone,loop,fade,phones); return true; });
             p.setOnPreparedListener(mp->{
                 if(player!=mp) return;
-                float start=fade ? .12f : 1f;
-                mp.setVolume(start,start);
+                if(phones)mp.setVolume(0,0);
+                else if(fade)mp.setVolume(.12f,.12f);
                 mp.start();
-                if(fade) for(int i=1;i<=30;i++) {
-                    final float v=start+(1-start)*i/30;
-                    timer.postDelayed(()->{if(player==mp) mp.setVolume(v,v);},1000L*i);
-                }
-                if(!loop) timer.postDelayed(this::stop,5000);
+                if(phones)timer.postDelayed(()->begin(mp,true,loop,fade),300);
+                else begin(mp,false,loop,fade);
             });
             p.prepareAsync();
         } catch(Exception e) {
             Log.w("Meow","铃声不可用",e);
-            fallback(tone,loop,fade);
+            fallback(tone,loop,fade,phones);
         }
     }
-    private void fallback(int tone,boolean loop,boolean fade) {
+    private void fallback(int tone,boolean loop,boolean fade,boolean phones) {
         stop();
-        if(tone!=0) play(0,loop,fade);
+        if(tone!=0) play(0,loop,fade,phones);
         else if(loop) RingService.vibrate(app);
     }
     void stop() {
         timer.removeCallbacksAndMessages(null);
+        if(noisy!=null){
+            try{app.unregisterReceiver(noisy);}catch(IllegalArgumentException ignored){}
+            noisy=null;
+        }
         if(player!=null) { player.release(); player=null; }
     }
 }

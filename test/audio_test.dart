@@ -1,0 +1,64 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:miaomiaoling/main.dart';
+import 'package:miaomiaoling/model.dart';
+
+void main() {
+  testWidgets('导入音频、耳机试听、保存和开关保留', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final raw = <String, dynamic>{
+      'alarms': [],
+      'test': 0,
+      'ringing': false,
+      'full': true,
+      'audible': true,
+      'notifications': true,
+      'exact': true,
+      'theme': 0,
+      'fade': false,
+    };
+    final b = Book();
+    Map? preview;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(Book.bridge, (call) async {
+          if (call.method == 'importSound') {
+            raw['sounds'] = {'3': '晨间海浪.mp3'};
+            return 3;
+          }
+          if (call.method == 'preview') preview = jsonDecode(call.arguments);
+          if (call.method == 'save')
+            raw['alarms'] = [
+              {...jsonDecode(call.arguments), 'id': 1, 'at': 0},
+            ];
+          return jsonEncode(raw);
+        });
+    await b.run('state');
+    await t.pumpWidget(Meow(b));
+    await t.pumpAndSettle();
+    Future<void> tap(Finder f) async {
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    await tap(find.text('添加闹钟'));
+    await tap(find.text('耳机模式'));
+    await tap(find.text('铃声'));
+    await tap(find.text('导入本地音频'));
+    expect(find.text('晨间海浪.mp3'), findsOneWidget);
+    await tap(find.text('铃声'));
+    await tap(find.byTooltip('试听晨间海浪.mp3'));
+    expect(preview, {'tone': 3, 'phones': true});
+    await tap(find.text('晨间海浪.mp3').last);
+    await tap(find.text('保存并开启'));
+    expect(b.alarms.single.phones, true);
+    await tap(find.byType(Switch));
+    expect(b.alarms.single.tone, 3);
+    expect(b.alarms.single.phones, true);
+    await t.pumpWidget(const SizedBox.shrink());
+  });
+}
