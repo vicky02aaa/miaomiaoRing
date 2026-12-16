@@ -44,7 +44,19 @@ public final class RingService extends Service {
     }
     private void recover(){
         long end=book.store.getLong("until",0);
-        if(current!=null||!Arrival.recover(end,System.currentTimeMillis()))return;
+        if(current!=null)return;
+        if(!Arrival.recover(end,System.currentTimeMillis())){
+            if(end>0) {
+                try {
+                    long now=System.currentTimeMillis();
+                    HistoryStore.mark(book,new JSONObject(book.store.getString("active","{}")),"interrupted",now,null);
+                    JSONArray pending=new JSONArray(book.store.getString("waiting","[]"));
+                    for(int i=0;i<pending.length();i++)HistoryStore.mark(book,pending.getJSONObject(i),"interrupted",now,null);
+                }catch(JSONException ignored){}
+                book.store.edit().remove("active").remove("waiting").remove("until").remove("seen").commit();
+            }
+            return;
+        }
         try{
             JSONObject a=new JSONObject(book.store.getString("active","{}"));
             JSONArray waiting=new JSONArray(book.store.getString("waiting","[]"));
@@ -61,7 +73,7 @@ public final class RingService extends Service {
                 .setContentText(current.optString("label","喵喵铃")+" · 已达到响铃时长")
                 .setAutoCancel(true).setContentIntent(open).build());}catch(RuntimeException ignored){}
         }
-        finishRing(false);
+        finishRing(false,false,"timeout");
     }
 
     static void channel(Context c) {
@@ -114,6 +126,7 @@ public final class RingService extends Service {
         current=a;until=end;seen=viewed||MainActivity.resumed!=null||screen!=null&&screen.visible();
         remember();
         session=new WakeSession(a);
+        HistoryStore.mark(book,a,"ringing",System.currentTimeMillis(),session.played);
         token=UUID.randomUUID().toString();
         boolean tasks=session.size()>0;
         boolean phones=a.optBoolean("phones");
@@ -171,11 +184,13 @@ public final class RingService extends Service {
     boolean isCurrent(String value){return token!=null && token.equals(value);}
     void emergencyStop(){
         // 只停止当前和正在排队的响铃，不会移除明天及之后的预约。
+        for(JSONObject a:queue)HistoryStore.mark(book,a,"emergency",System.currentTimeMillis(),null);
         queue.clear();
-        finishRing(false);
+        finishRing(false,false,"emergency");
     }
     void finishRing(boolean snooze) {finishRing(snooze,false);}
-    void finishRing(boolean snooze,boolean won) {
+    void finishRing(boolean snooze,boolean won) {finishRing(snooze,won,snooze?"snoozed":"completed");}
+    private void finishRing(boolean snooze,boolean won,String result) {
         if(current==null) return;
         if(snooze) {
             if(!WakeSession.canSnooze(current))return;
@@ -185,6 +200,7 @@ public final class RingService extends Service {
                 return;
             }
         }
+        HistoryStore.mark(book,current,result,System.currentTimeMillis(),session==null?null:session.played);
         book.store.edit().remove("active").remove("until").remove("waiting").remove("seen").commit();
         quiet();
         if(!queue.isEmpty()) { begin(queue.remove()); return; }

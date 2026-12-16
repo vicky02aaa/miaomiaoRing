@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'editor.dart';
+import 'history.dart';
 import 'delivery.dart';
 import 'model.dart';
 import 'sunrise.dart';
@@ -388,6 +389,24 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final s = Theme.of(context).colorScheme;
     final issues = book.issues;
     return Scaffold(
+      bottomNavigationBar: NavigationBar(
+        height: 64,
+        selectedIndex: 0,
+        onDestinationSelected: (i) {
+          if (i == 1)
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => HistoryPage(book)),
+            );
+        },
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.alarm_rounded), label: '闹钟'),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            label: '历史记录',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -700,7 +719,7 @@ class Preferences extends StatelessWidget {
               ),
               Center(
                 child: Text(
-                  '喵喵铃  0.4.1',
+                  '喵喵铃  0.4.2',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),

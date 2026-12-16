@@ -121,10 +121,13 @@ final class AlarmBook {
             store.edit().putInt("sequence",id).apply();
             a.put("id",id);
         }
+        JSONObject old=get(a.getInt("id"));
+        HistoryData.reset(a);
         a.put("snoozing",false).put("used",0).put("revision",UUID.randomUUID().toString());
         long at=a.getBoolean("enabled")?next(a,System.currentTimeMillis()):0;
         if(a.getBoolean("enabled") && at==0)throw new IllegalArgumentException("指定日期和时间已经过去");
         apply(a,at);
+        if(old!=null&&old.optBoolean("snoozing"))HistoryStore.mark(this,old,"cancelled",System.currentTimeMillis(),null);
     }
     private boolean skipPending(JSONObject a,long now){
         String date=a.optString("skip");
@@ -146,6 +149,10 @@ final class AlarmBook {
         apply(a,next(a,now));
     }
     void remove(int id) {
+        try {
+            JSONObject old=get(id);
+            if(old!=null&&old.optBoolean("snoozing"))HistoryStore.mark(this,old,"cancelled",System.currentTimeMillis(),null);
+        }catch(JSONException ignored){}
         cancel(id);
         store.edit().remove("a"+id).commit();
     }
@@ -162,9 +169,12 @@ final class AlarmBook {
         JSONObject a=get(id);
         if(a==null||at<=0||at!=a.optLong("at"))return null;
         JSONObject ringing=new JSONObject(a.toString());
+        HistoryData.attach(ringing,store.getInt("cat",0),System.currentTimeMillis(),ZoneId.systemDefault());
+        HistoryStore.mark(this,ringing,"queued",System.currentTimeMillis(),null);
         try{
         if(id==0) remove(id);
         else {
+            HistoryData.reset(a);
             a.put("snoozing",false).put("used",0).remove("skip");
             long after=Math.max(System.currentTimeMillis(),at);
             apply(a,!repeats(a) ? 0 : next(a,after));
@@ -185,6 +195,7 @@ final class AlarmBook {
         if(a==null || !a.optString("revision").equals(original.optString("revision")) ||
             !WakeSession.canSnooze(original)) throw new IllegalStateException("贪睡不可用");
         long at=System.currentTimeMillis()+60000L*WakeSession.interval(original);
+        HistoryData.copy(original,a);
         a.put("snoozing",true).put("used",original.optInt("used")+1);
         apply(a,at);
     }
@@ -202,11 +213,21 @@ final class AlarmBook {
                 if(at<now-60000) remove(0); else if(at<=now)apply(a,now+1000);else arm(id,at);
                 continue;
             }
-            if(!a.optBoolean("snoozing") && (zoneChanged || repeats(a) || "date".equals(a.optString("mode"))) &&
-                    (at>now || now-at>60000)) at=next(a,now);
+            boolean recovering=a.has("historyDue") && at>now && at-now<=5000;
+            if(!recovering && !a.optBoolean("snoozing") && (zoneChanged || repeats(a) || "date".equals(a.optString("mode"))) &&
+                    (at>now || now-at>60000)){
+                long future=next(a,now);
+                if(future!=at)a.remove("historyDue");
+                at=future;
+            }
             if(at<=now) {
-                if(at>0 && now-at<=60000) at=now+1500;
+                if(at>0 && now-at<=60000){
+                    if(!a.optBoolean("snoozing")&&!a.has("historyDue"))a.put("historyDue",at);
+                    at=now+1500;
+                }
                 else {
+                    if(a.optBoolean("snoozing"))HistoryStore.mark(this,a,"interrupted",now,null);
+                    HistoryData.reset(a);
                     a.put("snoozing",false).put("used",0);
                     at=!repeats(a) ? 0 : next(a,now);
                 }

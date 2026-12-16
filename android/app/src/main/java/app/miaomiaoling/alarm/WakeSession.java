@@ -11,6 +11,7 @@ final class WakeSession {
     int step;
     Challenge active;
     boolean alternative,randomized;
+    String played="";
 
     WakeSession(JSONObject a) {
         alarm=a;
@@ -35,10 +36,11 @@ final class WakeSession {
         if(!kind.matches("math|memory|shake|fish|dial|random"))kind="math";
         randomized="random".equals(kind);
         active=new Challenge(kind,t==null?0:t.optInt("level"),random);
+        played=active.kind;
     }
     void switchToMath(){
         active=new Challenge("math",1,random);
-        alternative=true;
+        alternative=true;played=active.kind;
     }
     void advance(){
         if(!completed()){step++;load();}

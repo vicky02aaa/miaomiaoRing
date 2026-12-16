@@ -82,6 +82,9 @@ public final class MainActivity extends FlutterActivity {
     private void handle(MethodCall call,MethodChannel.Result result) {
         try {
             switch(call.method) {
+                case "history":
+                    try(HistoryStore h=new HistoryStore(this)){result.success(h.month((String)call.arguments).toString());}
+                    return;
                 case "state": break;
                 case "save": book.save(new JSONObject((String)call.arguments));break;
                 case "skip": book.skip((int)call.arguments,false);break;
