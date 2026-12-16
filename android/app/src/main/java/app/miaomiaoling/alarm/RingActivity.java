@@ -23,19 +23,62 @@ public class RingActivity extends Activity implements SensorEventListener {
     private AlertDialog dialog;
     private boolean practice,resumed,dark,showing;
     private int ink,muted,accent,card;
-    private int PEACH,RED,portrait;
+    private int PEACH,RED,actor;
     private boolean animateCat;
+    private ImageView buddy;
+    private TextView speech;
+    private static final int[][] POSES={
+        {R.drawable.pose0_0,R.drawable.pose0_1,R.drawable.pose0_2,R.drawable.pose0_3,R.drawable.pose0_4,R.drawable.pose0_5,R.drawable.pose0_6,R.drawable.pose0_7,R.drawable.pose0_8},
+        {R.drawable.pose1_0,R.drawable.pose1_1,R.drawable.pose1_2,R.drawable.pose1_3,R.drawable.pose1_4,R.drawable.pose1_5,R.drawable.pose1_6,R.drawable.pose1_7,R.drawable.pose1_8},
+        {R.drawable.pose2_0,R.drawable.pose2_1,R.drawable.pose2_2,R.drawable.pose2_3,R.drawable.pose2_4,R.drawable.pose2_5,R.drawable.pose2_6,R.drawable.pose2_7,R.drawable.pose2_8}
+    };
+    // 首帧熟睡，接着睁眼、抬头、摆尾。禁用动态效果时直接显示清醒表情。
     private ImageView companion(){
         ImageView cat=new ImageView(this);
-        cat.setImageResource(portrait);
-        if(animateCat){
-            android.view.animation.TranslateAnimation bob=new android.view.animation.TranslateAnimation(0,0,0,-dp(5));
-            bob.setDuration(1300);
-            bob.setRepeatMode(android.view.animation.Animation.REVERSE);
-            bob.setRepeatCount(android.view.animation.Animation.INFINITE);
-            cat.startAnimation(bob);
+        int[] frames=POSES[actor];
+        if(!animateCat)cat.setImageResource(frames[4]);
+        else{
+            AnimationDrawable wake=new AnimationDrawable();
+            int tick=new int[]{99,67,123}[actor];
+            for(int frame:new int[]{0,3,4,5,6,7,8,7,6,5,4,3}){
+                wake.addFrame(getDrawable(frames[frame]),frame==0?230:frame==3?260:tick);
+            }
+            cat.setImageDrawable(wake);
+            wake.start();
         }
         return cat;
+    }
+    private String words(int state){
+        return new String[][]{
+            {"团子  ·  伸个懒腰吧","团子  ·  早安，给你一朵小红花","团子  ·  不着急，再来一次"},
+            {"薄荷  ·  快跟上我的爪子","薄荷  ·  耶，击个掌！","薄荷  ·  哎呀，再挑战一次！"},
+            {"星豆  ·  慢慢来，我陪你","星豆  ·  今天的第一颗星送你","星豆  ·  稳住，看看提示"}
+        }[actor][state];
+    }
+    private void react(boolean good){
+        int mood=good?1:2;
+        buddy.setImageResource(POSES[actor][mood]);
+        speech.setText(words(mood));
+        if(animateCat){
+            android.view.animation.TranslateAnimation hop=new android.view.animation.TranslateAnimation(
+                good?0:-dp(4),good?0:dp(4),0,good?-dp(6):0);
+            hop.setDuration(good?140:65);
+            hop.setRepeatMode(android.view.animation.Animation.REVERSE);
+            hop.setRepeatCount(good?1:3);
+            buddy.startAnimation(hop);
+        }
+    }
+    // 服务已关闭音频与振动，这里只保留短暂的成功画面。
+    void celebrate(){
+        reset();
+        LinearLayout end=col();
+        end.setBackgroundColor(card);
+        buddy=new ImageView(this);
+        end.addView(buddy,new LinearLayout.LayoutParams(dp(212),dp(130)));
+        speech=text("",18,accent,true);add(end,speech,14);
+        add(end,text("挑战完成 · 闹钟已关闭",15,ink,false),10);
+        setContentView(end);react(true);
+        end.postDelayed(()->{if(!current()&&!isFinishing())finishAndRemoveTask();},900);
     }
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private LinearLayout col(){
@@ -131,7 +174,7 @@ public class RingActivity extends Activity implements SensorEventListener {
         android.content.SharedPreferences pref=new AlarmBook(this).store;
         int mode=pref.getInt("theme",0);
         int garden=Math.min(2,Math.max(0,pref.getInt("garden",0)));
-        portrait=new int[]{R.drawable.friend0,R.drawable.friend1,R.drawable.friend2}[Math.min(2,Math.max(0,pref.getInt("cat",0)))];
+        actor=Math.min(2,Math.max(0,pref.getInt("cat",0)));
         animateCat=pref.getBoolean("motion",true)&&android.animation.ValueAnimator.areAnimatorsEnabled();
         PEACH=new int[]{0xFFFFDFC4,0xFFBFEFDD,0xFFE6DAFF}[garden];
         RED=new int[]{0xFFBC4528,0xFF11705E,0xFF6951A7}[garden];
@@ -150,6 +193,14 @@ public class RingActivity extends Activity implements SensorEventListener {
         String title=a.optString("label","起床啦");
         boolean task=session.active!=null;
         if(task){
+            LinearLayout banner=new LinearLayout(this);
+            banner.setGravity(Gravity.CENTER);bg(banner,card,22);
+            buddy=companion();
+            banner.addView(buddy,new LinearLayout.LayoutParams(dp(88),dp(55)));
+            speech=text(words(0),14,accent,true);
+            speech.setPadding(0,dp(5),dp(8),dp(5));
+            banner.addView(speech,new LinearLayout.LayoutParams(0,-2,1));
+            add(content,banner,2);
             add(content,text(practice?"静音练习  ·  不会设置闹钟":title,17,ink,true),6);
             if(session.alternative||session.randomized)
                 add(content,text(session.alternative?"备用计算":"随机小游戏",13,muted,false),8);
@@ -163,6 +214,8 @@ public class RingActivity extends Activity implements SensorEventListener {
                 add(content,clock,8);
             }
             ImageView cat=companion();
+            if(practice)cat.setImageResource(POSES[actor][1]);
+            add(content,text(words(practice?1:0),16,accent,true),6);
             LinearLayout.LayoutParams pic=new LinearLayout.LayoutParams(dp(198),dp(118));
             pic.setMargins(0,dp(16),0,dp(12));content.addView(cat,pic);
             add(content,text(practice?"全部完成！":title,25,ink,true),10);
@@ -188,7 +241,7 @@ public class RingActivity extends Activity implements SensorEventListener {
     private void advance(){
         if(!current())return;
         session.advance();
-        if(session.completed()&&!practice)RingService.live.finishRing(false);
+        if(session.completed()&&!practice)RingService.live.finishRing(false,true);
         else draw();
     }
     private String status(Challenge ch){return "已完成 "+ch.count+" / "+ch.total;}
@@ -212,8 +265,9 @@ public class RingActivity extends Activity implements SensorEventListener {
         }else if(ch.kind.equals("memory")||ch.kind.equals("fish")){
             grid(holder,ch.kind.equals("fish")?3:2,ch);
         }else if(ch.kind.equals("dial")){
-            dial=new Dial(this,ch.level,dark,points->{
+            dial=new Dial(this,ch.level,ink,dark?card:PEACH,points->{
                 if(!current()||!resumed||ch!=session.active||dial==null)return;
+                react(points>0);
                 ch.count=Math.min(ch.total,ch.count+points);
                 hint.setText(points==2?"完美校准  +2":points==1?"普通校准  +1":"校准失败 · 本轮重试");
                 counter.setText("积分 "+ch.count+" / "+ch.total);
@@ -228,8 +282,6 @@ public class RingActivity extends Activity implements SensorEventListener {
             if(ch.done())ui.post(()->{if(current()&&ch==session.active)advance();});
             else dial.next();
         }else{
-            ImageView cat=companion();
-            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(151),dp(90));p.topMargin=dp(18);holder.addView(cat,p);
             Sensor sensor=sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             if(sensor==null || !sensors.registerListener(this,sensor,SensorManager.SENSOR_DELAY_GAME))
                 hint.setText("未检测到加速度传感器");
@@ -253,10 +305,11 @@ public class RingActivity extends Activity implements SensorEventListener {
                     if(!current() || showing || ch!=session.active || !resumed)return;
                     boolean right=ch.press(value);
                     if(ch.done()){advance();return;}
-                    if(memory && right){bg(v,PEACH,18);((TextView)v).setTextColor(RED);
+                    if(memory && right){react(true);bg(v,PEACH,18);((TextView)v).setTextColor(RED);
                         ui.postDelayed(()->{bg(v,card,18);((TextView)v).setTextColor(ink);},150);
                         counter.setText(status(ch));return;}
                     draw();
+                    react(right);
                     if(!right) hint.setText(memory?"顺序不对，再看一次":fish?"看准小鱼再点":"再试一题，别着急");
                 });
                 cell.setTextSize(fish?27:23);
@@ -288,7 +341,7 @@ public class RingActivity extends Activity implements SensorEventListener {
         Challenge ch=session.active;
         if(ch.shake(Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]),e.timestamp/1000000L)){
             if(ch.done())advance();
-            else counter.setText(status(ch));
+            else {react(true);counter.setText(status(ch));}
         }
     }
     @Override public void onAccuracyChanged(Sensor s,int accuracy){}

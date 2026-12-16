@@ -109,7 +109,8 @@ public final class RingService extends Service {
         queue.clear();
         finishRing(false);
     }
-    void finishRing(boolean snooze) {
+    void finishRing(boolean snooze) {finishRing(snooze,false);}
+    void finishRing(boolean snooze,boolean won) {
         if(current==null) return;
         if(snooze) {
             if(!WakeSession.canSnooze(current))return;
@@ -121,7 +122,8 @@ public final class RingService extends Service {
         }
         quiet();
         if(!queue.isEmpty()) { begin(queue.remove()); return; }
-        if(screen!=null) screen.finishAndRemoveTask();
+        if(won&&screen!=null){RingActivity winner=screen;screen=null;winner.celebrate();}
+        else if(screen!=null) screen.finishAndRemoveTask();
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
     }

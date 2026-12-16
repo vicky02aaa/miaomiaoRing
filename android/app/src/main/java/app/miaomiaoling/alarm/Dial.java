@@ -18,11 +18,11 @@ final class Dial extends View {
     private int result=-1;
     interface Listener { void scored(int points); }
     private final Listener listener;
-    Dial(Context context,int level,boolean dark,Listener listener){
+    Dial(Context context,int level,int ink,int track,Listener listener){
         super(context);
         this.listener=listener;this.level=level;
-        ink=dark?0xffffefe0:0xff463538;
-        track=dark?0xff534959:0xffebddd2;
+        this.ink=ink;
+        this.track=track;
         setContentDescription("猫爪校准，指针进入色带时点按");
         setClickable(true);
         setFocusable(true);

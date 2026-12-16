@@ -71,7 +71,20 @@ class Meow extends StatelessWidget {
       theme: palette(false, book.garden),
       darkTheme: palette(true, book.garden),
       themeMode: ThemeMode.values[book.theme],
-      home: Home(book),
+      home: Builder(
+        builder: (context) => TweenAnimationBuilder<double>(
+          duration: Duration(
+            milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 540,
+          ),
+          tween: Tween(begin: 0, end: 1),
+          curve: Curves.easeOutBack,
+          builder: (_, v, child) => Transform.translate(
+            offset: Offset(0, 24 * (1 - v)),
+            child: Transform.scale(scale: .94 + .06 * v, child: child),
+          ),
+          child: Home(book),
+        ),
+      ),
     ),
   );
 }
@@ -628,7 +641,7 @@ class Preferences extends StatelessWidget {
               ),
               Center(
                 child: Text(
-                  '喵喵铃  0.3.0',
+                  '喵喵铃  0.3.1',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 const cats = ['团子', '薄荷', '星豆'];
-const coats = ['爱晒太阳的三花猫', '头顶新芽的白猫', '戴星星的蓝灰猫'];
+const coats = ['团子慢热，喜欢晒太阳', '薄荷好奇，爱追新芽', '星豆沉稳，喜欢看星星'];
 const gardens = ['蜜桃晨光', '薄荷山谷', '星糖暮色'];
 const dayColors = [Color(0xffbc4528), Color(0xff11705e), Color(0xff6951a7)];
 const nightColors = [Color(0xffffaa87), Color(0xff80e2c6), Color(0xffc8b6ff)];
@@ -32,6 +32,15 @@ class _CatSceneState extends State<CatScene>
     duration: const Duration(milliseconds: 2800),
   );
   Timer? timer;
+  bool touched = false;
+  void play(bool tap) {
+    touched = tap;
+    controller.duration = Duration(
+      milliseconds: [2600, 1650, 3100][widget.cat],
+    );
+    controller.forward(from: 0);
+  }
+
   bool get enabled =>
       widget.motion &&
       !MediaQuery.disableAnimationsOf(context) &&
@@ -43,7 +52,7 @@ class _CatSceneState extends State<CatScene>
       return;
     }
     timer = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (!controller.isAnimating) controller.forward(from: 0);
+      if (!controller.isAnimating) play(false);
     });
   }
 
@@ -57,7 +66,7 @@ class _CatSceneState extends State<CatScene>
   void didUpdateWidget(CatScene old) {
     super.didUpdateWidget(old);
     if (old.motion != widget.motion) sync();
-    if (old.cat != widget.cat && enabled) controller.forward(from: 0);
+    if (old.cat != widget.cat && enabled) play(false);
   }
 
   @override
@@ -72,7 +81,7 @@ class _CatSceneState extends State<CatScene>
     label: cats[widget.cat],
     button: enabled,
     child: GestureDetector(
-      onTap: enabled ? () => controller.forward(from: 0) : null,
+      onTap: enabled ? () => play(true) : null,
       child: RepaintBoundary(
         child: AnimatedBuilder(
           animation: controller,
@@ -83,6 +92,13 @@ class _CatSceneState extends State<CatScene>
               cat: widget.cat,
               garden: widget.garden,
               phase: controller.value,
+              mood: !enabled
+                  ? Mood.idle
+                  : controller.value == 0 || controller.value == 1
+                  ? Mood.sleep
+                  : touched && controller.value > .35 && controller.value < .83
+                  ? Mood.cheer
+                  : Mood.idle,
             ),
             child: child,
           ),
@@ -93,17 +109,21 @@ class _CatSceneState extends State<CatScene>
 }
 
 // 将天空、卷尾和三花猫分层绘制，让不同屏幕上的猫保持相同比例。
+enum Mood { idle, sleep, wake, cheer, pout }
+
 class Sunrise extends CustomPainter {
   final bool dark;
   final int cat, garden;
   final double phase;
   final bool portrait;
+  final Mood mood;
   const Sunrise(
     this.dark, {
     this.cat = 0,
     this.garden = 0,
     this.phase = 0,
     this.portrait = false,
+    this.mood = Mood.idle,
   });
   @override
   void paint(Canvas c, Size size) {
@@ -303,6 +323,10 @@ class Sunrise extends CustomPainter {
     }
 
     c.save();
+    if (mood == Mood.cheer || mood == Mood.wake) {
+      c.translate(0, -[3.0, 7.0, 4.0][cat] * breath);
+      if (cat == 1) c.translate(3 * sweep, 0);
+    }
     c.translate(0, 149);
     c.scale(1, 1 + .05 * breath);
     c.translate(0, -149);
@@ -426,7 +450,29 @@ class Sunrise extends CustomPainter {
           ..close(),
         const Color(0xffffb09d),
       );
-      if (phase > .15 && phase < .78 && (phase < .46 || phase > .51)) {
+      if (mood == Mood.cheer) {
+        line(
+          Path()
+            ..moveTo(38, 114)
+            ..quadraticBezierTo(45, 102, 52, 114),
+          ink,
+          3.6,
+        );
+        star(17, 96, 5, const Color(0xffffb437));
+      } else if (mood == Mood.pout) {
+        line(
+          Path()
+            ..moveTo(37, 104)
+            ..lineTo(52, 110),
+          ink,
+          3.6,
+        );
+        oval(46, 114, 3, 4, ink);
+      } else if (mood == Mood.wake ||
+          (mood == Mood.idle &&
+              phase > .15 &&
+              phase < .78 &&
+              (phase < .46 || phase > .51))) {
         oval(45, 112, 5.1, 6.4, ink);
         oval(43.5, 110, 1.8, 1.8, Colors.white);
       } else
@@ -475,14 +521,40 @@ class Sunrise extends CustomPainter {
       ink,
       2.3,
     );
-    line(
-      Path()
-        ..moveTo(60, 122)
-        ..quadraticBezierTo(64, 126, 67, 120)
-        ..quadraticBezierTo(70, 126, 74, 122),
-      ink,
-      2.3,
-    );
+    if (mood == Mood.sleep) {
+      for (int i = 0; i < 2; i++) {
+        final x = 129.0 + 16 * i, y = 83.0 - 12 * i;
+        line(
+          Path()
+            ..moveTo(x, y)
+            ..relativeLineTo(10, 0)
+            ..relativeLineTo(-10, 10)
+            ..relativeLineTo(10, 0),
+          ink,
+          2.3,
+        );
+      }
+    }
+    if (mood == Mood.pout) {
+      line(
+        Path()
+          ..moveTo(61, 127)
+          ..quadraticBezierTo(67, 121, 73, 127),
+        ink,
+        2.8,
+      );
+    } else if (mood == Mood.wake || mood == Mood.cheer) {
+      oval(67, 126, 5, mood == Mood.cheer ? 5 : 3 + 3 * breath, ink);
+      oval(67, 128, 3, 1.8, const Color(0xffff998e));
+    } else
+      line(
+        Path()
+          ..moveTo(60, 122)
+          ..quadraticBezierTo(64, 126, 67, 120)
+          ..quadraticBezierTo(70, 126, 74, 122),
+        ink,
+        2.3,
+      );
     c.restore();
   }
 
@@ -492,5 +564,6 @@ class Sunrise extends CustomPainter {
       cat != oldDelegate.cat ||
       garden != oldDelegate.garden ||
       phase != oldDelegate.phase ||
+      mood != oldDelegate.mood ||
       portrait != oldDelegate.portrait;
 }

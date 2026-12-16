@@ -13,7 +13,7 @@ final class Player {
         .setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     // 新内置铃声使用负编号，避免占用已导入文件的编号。
     private static final int[] EXTRA={R.raw.cloud,R.raw.bamboo,R.raw.orbit,R.raw.tea,
-        R.raw.crystal,R.raw.pixel,R.raw.sunny,R.raw.signal};
+        R.raw.crystal,R.raw.pixel,R.raw.sunny,R.raw.signal,R.raw.mew0,R.raw.mew1,R.raw.mew2};
     private MediaPlayer player;
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final Context app;
