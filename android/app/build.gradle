@@ -14,7 +14,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     defaultConfig {
-        applicationId "app.miaomiaoling.alarm.qte"
+        applicationId "app.miaomiaoling.alarm.rise"
         minSdk 26
         targetSdk 36
         versionCode flutter.versionCode

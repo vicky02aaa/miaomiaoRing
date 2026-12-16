@@ -197,7 +197,7 @@ public class RingActivity extends Activity implements SensorEventListener {
         LinearLayout content=col();scroller.addView(content,new ScrollView.LayoutParams(-1,-2));
         inner.addView(scroller,new LinearLayout.LayoutParams(-1,0,1f));
         String title=a.optString("label","起床啦");
-        boolean task=session.active!=null;
+        boolean task=!session.completed();
         if(task){
             LinearLayout banner=new LinearLayout(this);
             banner.setGravity(Gravity.CENTER);bg(banner,card,22);
@@ -210,7 +210,11 @@ public class RingActivity extends Activity implements SensorEventListener {
             add(content,text(practice?"静音练习  ·  不会设置闹钟":title,17,ink,true),6);
             if(session.alternative||session.randomized)
                 add(content,text(session.alternative?"备用计算":"随机小游戏",13,muted,false),8);
-            buildChallenge(content,session.active);
+            if(session.holding())buildHold(content);
+            else{
+                if(session.hold()>0)add(content,text("1 / 2  ·  通关后长按 "+session.hold()+" 秒确认",14,accent,true),8);
+                buildChallenge(content,session.active);
+            }
         }else{
             if(!practice){
                 TextClock clock=new TextClock(this);
@@ -249,6 +253,52 @@ public class RingActivity extends Activity implements SensorEventListener {
         session.advance();
         if(session.completed()&&!practice)RingService.live.finishRing(false,true);
         else draw();
+    }
+    // 松开、滑出、系统取消触摸或页面失焦都会中止计时，重新进入时保留已完成的游戏。
+    private void buildHold(LinearLayout holder){
+        WakeSession owner=session;
+        int seconds=owner.hold();
+        add(holder,text(owner.games()>0?"2 / 2  ·  游戏通过":"起床确认",23,ink,true),24);
+        add(holder,text("持续按住下方按钮，松开会重新计时",14,muted,false),10);
+        ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(seconds*1000);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
+        add(holder,bar,26);
+        String label="按住 "+seconds+" 秒确认清醒";
+        TextView button=action(label,RED,Color.WHITE,null);
+        button.setMinHeight(dp(82));
+        class Hold implements Runnable,View.OnTouchListener {
+            long start;
+            boolean down;
+            void clear(){down=false;ui.removeCallbacks(this);bar.setProgress(0);button.setText(label);}
+            public void run(){
+                if(!down||!resumed||!current()||session!=owner||!owner.holding()||!button.isShown()||!button.hasWindowFocus()){clear();return;}
+                int ms=(int)(SystemClock.uptimeMillis()-start);
+                bar.setProgress(ms);
+                if(ms>=bar.getMax()){down=false;advance();return;}
+                button.setText("再坚持 "+((bar.getMax()-ms+999)/1000)+" 秒");
+                ui.postDelayed(this,40);
+            }
+            public boolean onTouch(View v,MotionEvent e){
+                int a=e.getActionMasked();
+                if(a==MotionEvent.ACTION_DOWN){
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                    down=true;start=SystemClock.uptimeMillis();run();
+                }else if(a!=MotionEvent.ACTION_MOVE||e.getX()<0||e.getY()<0||e.getX()>=v.getWidth()||e.getY()>=v.getHeight()){
+                    clear();v.getParent().requestDisallowInterceptTouchEvent(false);
+                }
+                return true;
+            }
+        }
+        Hold hold=new Hold();
+        button.setOnTouchListener(hold);
+        button.setOnKeyListener((v,key,e)->{
+            if(key!=KeyEvent.KEYCODE_ENTER&&key!=KeyEvent.KEYCODE_DPAD_CENTER)return false;
+            if(e.getAction()==KeyEvent.ACTION_UP)hold.clear();
+            else if(e.getRepeatCount()==0){hold.start=SystemClock.uptimeMillis();hold.down=true;hold.run();}
+            return true;
+        });
+        add(holder,button,16);
     }
     private String status(Challenge ch){return "已完成 "+ch.count+" / "+ch.total;}
     private void buildChallenge(LinearLayout holder,Challenge ch){

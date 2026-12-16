@@ -120,7 +120,7 @@ public final class RingService extends Service {
         Intent show=new Intent(this,RingActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent page=PendingIntent.getActivity(this,1,show,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-        String name=tasks?Presentation.game(session.active.kind):"";
+        String name=session.holding()?"长按确认":tasks?Presentation.game(session.active.kind)+(session.hold()>0?" · 长按确认":""):"";
         String prompt=tasks?"点按进入「"+name+"」":"正在响铃 · 点按查看";
         Notification.Builder b=new Notification.Builder(this,CHANNEL)
             .setSmallIcon(R.drawable.notify).setContentTitle(a.optString("label","喵喵铃"))
@@ -147,6 +147,7 @@ public final class RingService extends Service {
         wake.acquire((duration+1)*60*1000L);
         if(!phones)audio.requestAudioFocus(focus);
         if(MainActivity.resumed!=null)MainActivity.resumed.preview.stop();
+        player.ramp(a.optInt("ramp",30));
         player.play(a.optInt("tone"),true,WakeSession.fade(a,book.store.getBoolean("fade",false)),phones);
         if(a.optBoolean("vibrate")) vibrate(this);
         if(screen!=null) screen.update(session);

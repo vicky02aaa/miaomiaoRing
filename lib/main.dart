@@ -293,16 +293,26 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           color: a.snoozing ? s.primary : s.onSurfaceVariant,
                         ),
                       ),
-                      if (a.tasks.isNotEmpty)
+                      if (a.tasks.isNotEmpty || a.hold > 0)
                         Padding(
                           padding: const EdgeInsets.only(top: 7),
                           child: Row(
                             children: [
-                              Icon(a.tasks.first.icon, size: 16, color: ink),
+                              Icon(
+                                a.tasks.isEmpty
+                                    ? Icons.touch_app_outlined
+                                    : a.tasks.first.icon,
+                                size: 16,
+                                color: ink,
+                              ),
                               const SizedBox(width: 5),
                               Expanded(
                                 child: Text(
-                                  taskSummary(a.tasks),
+                                  [
+                                    if (a.tasks.isNotEmpty)
+                                      taskSummary(a.tasks),
+                                    if (a.hold > 0) '长按 ${a.hold} 秒',
+                                  ].join(' · '),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -614,7 +624,7 @@ class Preferences extends StatelessWidget {
                   value: book.fade,
                   onChanged: (v) => book.run('fade', v),
                   title: const Text('智能唤醒'),
-                  subtitle: const Text('首次响铃在 30 秒内渐强，贪睡后直接使用系统闹钟音量'),
+                  subtitle: const Text('默认 30 秒渐强，可在每个闹钟中调整，贪睡后直接响铃'),
                 ),
                 ListTile(
                   leading: const Icon(Icons.volume_up_outlined),
@@ -670,7 +680,7 @@ class Preferences extends StatelessWidget {
               ),
               Center(
                 child: Text(
-                  '喵喵铃  0.3.3',
+                  '喵喵铃  0.4.0',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),

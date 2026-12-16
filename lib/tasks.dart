@@ -131,6 +131,7 @@ class _WakeEditorState extends State<WakeEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final confirm = widget.sample(steps).hold;
     final s = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
@@ -139,7 +140,7 @@ class _WakeEditorState extends State<WakeEditor> {
           if (steps.isNotEmpty)
             TextButton(
               onPressed: () => setState(() => steps.clear()),
-              child: const Text('普通关闭'),
+              child: Text(confirm > 0 ? '取消游戏' : '普通关闭'),
             ),
         ],
       ),
@@ -166,7 +167,7 @@ class _WakeEditorState extends State<WakeEditor> {
                           Expanded(
                             child: Text(
                               steps.isEmpty
-                                  ? '普通关闭'
+                                  ? (confirm > 0 ? '长按 $confirm 秒确认' : '普通关闭')
                                   : '${steps.first.name} · ${levels[steps.first.level]}',
                               style: const TextStyle(
                                 fontSize: 17,
@@ -178,7 +179,11 @@ class _WakeEditorState extends State<WakeEditor> {
                       ),
                       const SizedBox(height: 7),
                       Text(
-                        steps.isEmpty
+                        confirm > 0
+                            ? (steps.isEmpty
+                                  ? '按住 $confirm 秒停铃，可再选一款小游戏。'
+                                  : '先完成游戏，再长按 $confirm 秒确认清醒。')
+                            : steps.isEmpty
                             ? '每个闹钟可选一款小游戏，也可以保留普通关闭。'
                             : '选择其他游戏会替换当前选择。完成一款即可停铃。',
                         style: TextStyle(
@@ -238,7 +243,9 @@ class _WakeEditorState extends State<WakeEditor> {
                 children: [
                   Expanded(
                     child: TextButton.icon(
-                      onPressed: steps.isEmpty ? null : () => tryTasks(false),
+                      onPressed: steps.isEmpty && confirm == 0
+                          ? null
+                          : () => tryTasks(false),
                       icon: const Icon(Icons.volume_off_outlined, size: 19),
                       label: const Text('静音练习'),
                     ),
@@ -260,7 +267,11 @@ class _WakeEditorState extends State<WakeEditor> {
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, steps),
-                child: Text(steps.isEmpty ? '使用普通关闭' : '使用这款游戏'),
+                child: Text(
+                  steps.isEmpty
+                      ? (confirm > 0 ? '使用长按确认' : '使用普通关闭')
+                      : '使用这款游戏',
+                ),
               ),
             ],
           ),
@@ -271,12 +282,18 @@ class _WakeEditorState extends State<WakeEditor> {
 }
 
 class RuleEditor extends StatefulWidget {
-  final int minutes, limit, duration, fade;
+  final int minutes, limit, duration, fade, ramp, hold;
+  final bool shrink, game, globalFade;
   const RuleEditor(
     this.minutes,
     this.limit,
     this.duration,
-    this.fade, {
+    this.fade,
+    this.ramp,
+    this.hold,
+    this.shrink,
+    this.game,
+    this.globalFade, {
     super.key,
   });
   @override
@@ -287,7 +304,18 @@ class _RuleEditorState extends State<RuleEditor> {
   late int minutes = widget.minutes,
       limit = widget.limit,
       duration = widget.duration,
-      fade = widget.fade;
+      fade = widget.fade,
+      ramp = widget.ramp,
+      hold = widget.hold;
+  late bool shrink = widget.shrink;
+  String get preview {
+    final n = limit < 0 ? 5 : limit.clamp(1, 5);
+    final values = [
+      for (int i = 0; i < n; i++) (minutes - i).clamp(1, minutes),
+    ];
+    return '${values.join(" → ")} 分钟${limit > 5 || limit < 0 ? " …" : ""}';
+  }
+
   Widget choices(
     String title,
     int current,
@@ -364,6 +392,17 @@ class _RuleEditorState extends State<RuleEditor> {
                   (n) => n < 0 ? '不限次数' : '$n 次',
                   (n) => limit = n,
                 ),
+              if (minutes > 1 && limit != 1)
+                Card(
+                  elevation: 0,
+                  margin: const EdgeInsets.only(bottom: 13),
+                  child: SwitchListTile(
+                    title: const Text('每次少睡 1 分钟'),
+                    subtitle: Text(shrink ? preview : '第一次按设定时长，之后递减，最短 1 分钟'),
+                    value: shrink,
+                    onChanged: (v) => setState(() => shrink = v),
+                  ),
+                ),
               choices(
                 '单次最长响铃',
                 duration,
@@ -375,8 +414,54 @@ class _RuleEditorState extends State<RuleEditor> {
                 '首次响铃方式',
                 fade,
                 [0, 1, 2],
-                (i) => fades[i],
+                (i) => i == 2 ? "$ramp 秒渐强" : fades[i],
                 (i) => fade = i,
+              ),
+              if (fade == 2 || fade == 0 && widget.globalFade)
+                choices(
+                  '渐强时长 · 从 12% 平滑升至当前音量',
+                  ramp,
+                  [10, 30, 60, 90],
+                  (n) => '$n 秒',
+                  (n) => ramp = n,
+                ),
+              choices(
+                widget.game ? '游戏通关后长按确认' : '长按确认清醒',
+                hold,
+                [0, 2, 3, 5],
+                (n) => n == 0 ? '关闭' : '$n 秒',
+                (n) => hold = n,
+              ),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '本次唤醒流程',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      [
+                        fade == 2 || fade == 0 && widget.globalFade
+                            ? '$ramp 秒渐强'
+                            : '直接响铃',
+                        if (widget.game) '完成游戏',
+                        if (hold > 0) '长按 $hold 秒',
+                        if (hold == 0 && !widget.game) '点击关闭',
+                        '停铃',
+                      ].join(' → '),
+                    ),
+                    if ((fade == 2 || fade == 0 && widget.globalFade) &&
+                        ramp >= duration * 60)
+                      const Text('渐强时长已达到响铃上限，建议延长响铃时间。'),
+                  ],
+                ),
               ),
               const Padding(
                 padding: EdgeInsets.all(7),
@@ -395,8 +480,15 @@ class _RuleEditorState extends State<RuleEditor> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
         child: FilledButton(
-          onPressed: () =>
-              Navigator.pop(context, (minutes, limit, duration, fade)),
+          onPressed: () => Navigator.pop(context, (
+            minutes,
+            limit,
+            duration,
+            fade,
+            ramp,
+            hold,
+            shrink,
+          )),
           child: const Text('使用这些设置'),
         ),
       ),

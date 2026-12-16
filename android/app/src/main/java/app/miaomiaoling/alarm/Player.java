@@ -15,6 +15,8 @@ final class Player {
     private static final int[] EXTRA={R.raw.cloud,R.raw.bamboo,R.raw.orbit,R.raw.tea,
         R.raw.crystal,R.raw.pixel,R.raw.sunny,R.raw.signal,R.raw.mew0,R.raw.mew1,R.raw.mew2};
     private MediaPlayer player;
+    private int rampSeconds=30;
+    void ramp(int seconds){rampSeconds=RiseRules.ramp(seconds);}
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final Context app;
     Player(Context c){ app=c; }
@@ -51,9 +53,17 @@ final class Player {
         }
         float start=fade?.12f:1f;
         mp.setVolume(start,start);
-        if(fade)for(int i=1;i<=30;i++){
-            final float v=start+(1-start)*i/30;
-            timer.postDelayed(()->{if(player==mp)mp.setVolume(v,v);},1000L*i);
+        if(fade){
+            final long startAt=SystemClock.elapsedRealtime();
+            timer.postDelayed(new Runnable(){
+                public void run(){
+                    if(player!=mp)return;
+                    long elapsed=SystemClock.elapsedRealtime()-startAt;
+                    float gain=RiseRules.gain(elapsed,rampSeconds);
+                    mp.setVolume(gain,gain);
+                    if(elapsed<rampSeconds*1000L)timer.postDelayed(this,200);
+                }
+            },200);
         }
         if(!loop)timer.postDelayed(this::stop,5000);
     }

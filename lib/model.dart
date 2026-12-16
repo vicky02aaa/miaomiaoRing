@@ -92,7 +92,8 @@ class Alarm {
   final bool enabled, vibrate, snoozing, phones;
   final String label;
   final List<WakeTask> tasks;
-  final int limit, used, duration, fadeMode;
+  final int limit, used, duration, fadeMode, ramp, hold;
+  final bool shrink;
   const Alarm({
     this.id = 0,
     required this.hour,
@@ -106,6 +107,9 @@ class Alarm {
     this.used = 0,
     this.duration = 10,
     this.fadeMode = 0,
+    this.ramp = 30,
+    this.hold = 0,
+    this.shrink = false,
     this.phones = false,
     this.vibrate = true,
     this.enabled = true,
@@ -131,6 +135,9 @@ class Alarm {
     used: a['used'] ?? 0,
     duration: a['duration'] ?? 10,
     fadeMode: a['fadeMode'] ?? 0,
+    ramp: const [10, 30, 60, 90].contains(a['ramp']) ? a['ramp'] : 30,
+    hold: const [2, 3, 5].contains(a['hold']) ? a['hold'] : 0,
+    shrink: a['shrink'] == true,
     phones: a['phones'] == true,
     vibrate: a['vibrate'],
     enabled: a['enabled'],
@@ -150,6 +157,9 @@ class Alarm {
     'limit': limit,
     'duration': duration,
     'fadeMode': fadeMode,
+    'ramp': ramp,
+    'hold': hold,
+    'shrink': shrink,
     'phones': phones,
     'vibrate': vibrate,
     'enabled': on ?? enabled,

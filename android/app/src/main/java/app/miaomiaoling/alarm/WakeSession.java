@@ -17,12 +17,18 @@ final class WakeSession {
         tasks=a.optJSONArray("tasks");
         load();
     }
-    int size(){return tasks==null ? 0 : Math.min(1,tasks.length());}
+    int games(){return tasks==null?0:Math.min(1,tasks.length());}
+    int hold(){return RiseRules.hold(alarm.optInt("hold"));}
+    int size(){return games()+(hold()>0?1:0);}
+    boolean holding(){return !completed()&&step==games();}
+    static int interval(JSONObject a){
+        return RiseRules.minutes(a.optInt("snooze"),a.optInt("used"),a.optBoolean("shrink"));
+    }
     boolean completed(){return step>=size();}
     private JSONObject config(){return tasks==null?null:tasks.optJSONObject(step);}
     private void load(){
         alternative=false;
-        if(completed()) {active=null;return;}
+        if(completed()||holding()) {active=null;return;}
         JSONObject t=config();
         String kind=t==null?"math":t.optString("kind","math");
         if(kind.equals("code")||kind.equals("photo"))kind="dial";
@@ -43,7 +49,7 @@ final class WakeSession {
     }
     static String snoozeLabel(JSONObject a) {
         int limit=a.optInt("limit",-1);
-        return "再睡 "+a.optInt("snooze")+" 分钟"+(limit<0?"":" · 余 "+Math.max(0,limit-a.optInt("used"))+" 次");
+        return "再睡 "+interval(a)+" 分钟"+(limit<0?"":" · 余 "+Math.max(0,limit-a.optInt("used"))+" 次");
     }
     static int duration(JSONObject a) {return Math.max(1,Math.min(30,a.optInt("duration",10)));}
     static boolean fade(JSONObject a,boolean global){

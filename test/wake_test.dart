@@ -33,6 +33,7 @@ void main() {
       'tone': 1,
     });
     expect(old.limit, -1);
+    expect([old.hold, old.ramp, old.shrink], [0, 30, false]);
     expect(old.duration, 10);
     expect(old.tasks, isEmpty);
     expect(old.fadeMode, 0);
@@ -118,18 +119,24 @@ void main() {
     expect(practice?.single['level'], 2);
     await tap('使用这款游戏');
     await tap('响铃与贪睡');
-    await tap('1 次');
+    await tap('3 次');
+    await tap('每次少睡 1 分钟');
     await tap('15 分钟', last: true);
     await tap('30 秒渐强');
+    await tap('60 秒');
+    await tap('3 秒');
     await tap('使用这些设置');
     await tap('保存并开启');
     final saved = b.alarms.single;
     expect(saved.duration, 15);
-    expect(saved.limit, 1);
+    expect(saved.limit, 3);
+    expect(saved.ramp, 60);
+    expect(saved.hold, 3);
+    expect(saved.shrink, true);
     expect(saved.fadeMode, 2);
     expect(saved.tasks.first.level, 2);
     expect(saved.tasks.single.kind, 'fish');
-    expect(find.text('抓住小鱼'), findsOneWidget);
+    expect(find.textContaining('抓住小鱼'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());
   });
 

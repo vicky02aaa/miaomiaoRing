@@ -18,7 +18,8 @@ class _EditorState extends State<Editor> {
   late bool phones;
   late int hour, minute, days, tone, snooze;
   late bool vibrate;
-  late int limit, duration, fade;
+  late int limit, duration, fade, ramp, hold;
+  late bool shrink;
   late List<WakeTask> tasks;
   bool busy = false;
   late TextEditingController label;
@@ -44,6 +45,9 @@ class _EditorState extends State<Editor> {
     limit = a.limit;
     duration = a.duration;
     fade = a.fadeMode;
+    ramp = a.ramp;
+    hold = a.hold;
+    shrink = a.shrink;
     label = TextEditingController(text: widget.alarm?.label ?? '');
     hours = FixedExtentScrollController(initialItem: hour);
     minutes = FixedExtentScrollController(initialItem: minute);
@@ -71,6 +75,9 @@ class _EditorState extends State<Editor> {
     limit: limit,
     duration: duration,
     fadeMode: fade,
+    ramp: ramp,
+    hold: hold,
+    shrink: shrink,
     label: label.text.trim().isEmpty ? '起床啦' : label.text.trim(),
   );
 
@@ -85,10 +92,20 @@ class _EditorState extends State<Editor> {
   }
 
   Future<void> rules() async {
-    final result = await Navigator.push<(int, int, int, int)>(
+    final result = await Navigator.push<(int, int, int, int, int, int, bool)>(
       context,
       MaterialPageRoute(
-        builder: (_) => RuleEditor(snooze, limit, duration, fade),
+        builder: (_) => RuleEditor(
+          snooze,
+          limit,
+          duration,
+          fade,
+          ramp,
+          hold,
+          shrink,
+          tasks.isNotEmpty,
+          widget.book.fade,
+        ),
       ),
     );
     if (mounted && result != null)
@@ -97,6 +114,9 @@ class _EditorState extends State<Editor> {
         limit = result.$2;
         duration = result.$3;
         fade = result.$4;
+        ramp = result.$5;
+        hold = result.$6;
+        shrink = result.$7;
       });
   }
 
@@ -446,7 +466,9 @@ class _EditorState extends State<Editor> {
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      tasks.isEmpty ? '普通关闭 · 五款小游戏或随机' : taskSummary(tasks),
+                      tasks.isEmpty
+                          ? (hold > 0 ? '长按 $hold 秒确认' : '普通关闭 · 五款小游戏或随机')
+                          : taskSummary(tasks),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -457,7 +479,7 @@ class _EditorState extends State<Editor> {
                     leading: Icon(Icons.snooze_rounded, color: s.primary),
                     title: const Text('响铃与贪睡'),
                     subtitle: Text(
-                      '${snoozeSummary(snooze, limit)}\n最长响铃 $duration 分钟 · ${fades[fade]}',
+                      '${snoozeSummary(snooze, limit)}\n最长响铃 $duration 分钟 · ${fade == 2 ? '$ramp 秒渐强' : fades[fade]}${shrink && snooze > 1 && limit != 1 ? ' · 递减' : ''}${hold > 0 ? ' · 长按 $hold 秒' : ''}',
                     ),
                     onTap: rules,
                     trailing: const Icon(Icons.chevron_right_rounded),

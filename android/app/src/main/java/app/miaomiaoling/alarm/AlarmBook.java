@@ -127,7 +127,7 @@ final class AlarmBook {
         JSONObject a=get(original.getInt("id"));
         if(a==null || !a.optString("revision").equals(original.optString("revision")) ||
             !WakeSession.canSnooze(original)) throw new IllegalStateException("贪睡不可用");
-        long at=System.currentTimeMillis()+60000L*a.getInt("snooze");
+        long at=System.currentTimeMillis()+60000L*WakeSession.interval(original);
         a.put("snoozing",true).put("used",original.optInt("used")+1);
         apply(a,at);
     }
