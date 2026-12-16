@@ -1,0 +1,28 @@
+name: Publish history revision
+on:
+  push:
+    branches: [publish-history-042]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify archive and preserve original commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '9c184838759b833e1d461e7deda0f6b2b5ceb0e8eb7018434238d09903a659b6  history-042.bundle' | sha256sum -c
+          echo 'c042f4673409876c12d295f63102e4bc6c09026460f58aad872840c0d15d501d  miaomiaoRing-v0.4.2-source.zip' | sha256sum -c
+          git fetch ./history-042.bundle refs/heads/main:refs/heads/history-verified refs/tags/v0.4.2:refs/tags/v0.4.2
+          test "$(git rev-parse history-verified)" = b6a36b6982786391c6f91b3a7f7c100a238c4e45
+          git merge-base --is-ancestor origin/main history-verified
+          unzip -q miaomiaoRing-v0.4.2-source.zip -d /tmp/release42
+          git clone /tmp/release42/Miaomiaoling/history.bundle /tmp/verify42
+          test "$(git -C /tmp/verify42 rev-parse HEAD)" = b6a36b6982786391c6f91b3a7f7c100a238c4e45
+          git push --atomic origin refs/heads/history-verified:refs/heads/main refs/tags/v0.4.2
+          gh release create v0.4.2 --verify-tag --draft --title '喵喵铃 v0.4.2 · 历史记录' --notes '新增月/周历史记录、同日多条、耗时、猫咪反馈、贪睡合并及详情。历史由原生服务持久化，试响与练习排除。与 v0.4.1 同包名同长期证书，覆盖安装兼容；真机验证待完成。' miaomiaoRing-v0.4.2-source.zip
