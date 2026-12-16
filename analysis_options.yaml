@@ -1,0 +1,10 @@
+analyzer:
+  errors:
+    dead_code: error
+linter:
+  rules:
+    - use_build_context_synchronously
+    - avoid_print
+    - cancel_subscriptions
+    - no_duplicate_case_values
+    - prefer_final_fields

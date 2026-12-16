@@ -1,0 +1,103 @@
+package app.miaomiaoling.alarm;
+
+import android.Manifest;
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.*;
+import android.provider.Settings;
+import io.flutter.embedding.android.FlutterActivity;
+import io.flutter.embedding.engine.FlutterEngine;
+import io.flutter.plugin.common.*;
+import org.json.*;
+
+public final class MainActivity extends FlutterActivity {
+    static MainActivity resumed;
+    private AlarmBook book;
+    private MethodChannel channel;
+    Player preview;
+    private boolean triedNotifications;
+    @Override public void configureFlutterEngine(FlutterEngine engine) {
+        super.configureFlutterEngine(engine);
+        book=new AlarmBook(this);
+        RingService.channel(this);
+        preview=new Player(this);
+        channel=new MethodChannel(engine.getDartExecutor().getBinaryMessenger(),"meow/alarms");
+        channel.setMethodCallHandler(this::handle);
+        setVolumeControlStream(AudioManager.STREAM_ALARM);
+    }
+    private String state() throws JSONException {
+        JSONArray list=new JSONArray();
+        long test=0;
+        for(JSONObject a:book.all()) {
+            if(a.getInt("id")==0) test=a.getLong("at"); else list.put(a);
+        }
+        NotificationManager nm=getSystemService(NotificationManager.class);
+        NotificationChannel ch=nm.getNotificationChannel(RingService.CHANNEL);
+        return new JSONObject().put("alarms",list).put("test",test)
+            .put("fade",book.store.getBoolean("fade",false)).put("theme",book.store.getInt("theme",0))
+            .put("exact",book.exact()).put("notifications",nm.areNotificationsEnabled() &&
+                ch!=null && ch.getImportance()>=NotificationManager.IMPORTANCE_HIGH)
+            .put("full",Build.VERSION.SDK_INT<34 || nm.canUseFullScreenIntent())
+            .put("audible",getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_ALARM)>0)
+            .put("ringing",RingService.live!=null && RingService.live.current!=null).toString();
+    }
+    private void settings(String action) {
+        Uri pkg=Uri.parse("package:"+getPackageName());
+        Intent i=new Intent(action,pkg);
+        if(action.equals(Settings.ACTION_APP_NOTIFICATION_SETTINGS) ||
+            action.equals(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS))
+            i.setData(null).putExtra(Settings.EXTRA_APP_PACKAGE,getPackageName())
+                 .putExtra(Settings.EXTRA_CHANNEL_ID,RingService.CHANNEL);
+        if(action.equals(Settings.ACTION_SOUND_SETTINGS)) i.setData(null);
+        try {startActivity(i);} catch(ActivityNotFoundException e){
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,pkg));
+        }
+    }
+    private void handle(MethodCall call,MethodChannel.Result result) {
+        try {
+            switch(call.method) {
+                case "state": break;
+                case "save": book.save(new JSONObject((String)call.arguments));break;
+                case "delete": book.remove((int)call.arguments);break;
+                case "test": book.test();break;
+                case "cancelTest": book.remove(0);break;
+                case "preview": preview.play((int)call.arguments,false,false);break;
+                case "quiet": preview.stop();break;
+                case "theme": book.store.edit().putInt("theme",(int)call.arguments).apply();break;
+                case "fade": book.store.edit().putBoolean("fade",(boolean)call.arguments).apply();break;
+                case "ring": if(RingService.live!=null) startActivity(new Intent(this,RingActivity.class));break;
+                case "exact": if(Build.VERSION.SDK_INT>=31) settings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);break;
+                case "full": if(Build.VERSION.SDK_INT>=34) settings(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);break;
+                case "volume": settings(Settings.ACTION_SOUND_SETTINGS);break;
+                case "notifications":
+                    if(Build.VERSION.SDK_INT>=33 && !triedNotifications &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) {
+                        triedNotifications=true;
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},73);
+                    } else settings(getSystemService(NotificationManager.class).areNotificationsEnabled() ?
+                            Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS : Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                    break;
+                default:result.notImplemented();return;
+            }
+            result.success(state());
+        } catch(SecurityException e) {result.error("access","请检查闹钟和通知权限",null);}
+        catch(Exception e) {result.error("alarm","操作未完成，请检查系统设置后重试",null);}
+    }
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants) {
+        super.onRequestPermissionsResult(code,permissions,grants);
+        if(channel!=null) channel.invokeMethod("refresh",null);
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        resumed=this;
+        if(channel!=null) channel.invokeMethod("refresh",null);
+    }
+    @Override protected void onPause() {
+        if(resumed==this) resumed=null;
+        if(preview!=null) preview.stop();
+        super.onPause();
+    }
+}

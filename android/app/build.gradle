@@ -1,0 +1,41 @@
+plugins {
+    id "com.android.application"
+    id "dev.flutter.flutter-gradle-plugin"
+}
+def signing = new Properties()
+def keyFile = rootProject.file('key.properties')
+if (keyFile.exists()) keyFile.withInputStream { signing.load(it) }
+android {
+    namespace "app.miaomiaoling.alarm"
+    compileSdk 36
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    defaultConfig {
+        applicationId "app.miaomiaoling.alarm"
+        minSdk 26
+        targetSdk 36
+        versionCode flutter.versionCode
+        versionName flutter.versionName
+    }
+    signingConfigs {
+        if (keyFile.exists()) {
+            privateRelease {
+                storeFile file(signing.storeFile)
+                storePassword signing.storePassword
+                keyAlias signing.keyAlias
+                keyPassword signing.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // 内测默认使用本机调试证书。正式发布前通过 key.properties 指定自有证书。
+            signingConfig = keyFile.exists() ? signingConfigs.privateRelease : signingConfigs.debug
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
+}
+flutter { source '../..' }
