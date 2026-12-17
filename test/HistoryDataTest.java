@@ -28,6 +28,9 @@ public final class HistoryDataTest {
             JSONObject end=HistoryData.event(ringing,a,status,now+20,null);
             yes(end.getString("status").equals(status)&&end.getLong("ended")==now+20,"terminal "+status);
         }
+        JSONObject newer=new JSONObject().put("id",9).put("at",due);
+        HistoryData.attach(newer,5,now,zone);
+        yes(HistoryData.event(null,newer,"ringing",now,null).getInt("cat")==5,"new cat snapshot");
         HistoryData.reset(next);yes(HistoryData.key(next).isEmpty(),"new recurrence cleared");
         JSONObject test=new JSONObject().put("id",0).put("at",due);
         HistoryData.attach(test,0,now,zone);yes(HistoryData.key(test).isEmpty(),"test excluded");

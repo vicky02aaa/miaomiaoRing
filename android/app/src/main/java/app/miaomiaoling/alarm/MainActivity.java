@@ -18,6 +18,7 @@ public final class MainActivity extends FlutterActivity {
     private AlarmBook book;
     private MethodChannel channel;
     Player preview;
+    private PetVoice pet;
     private boolean triedNotifications;
     private MethodChannel.Result importResult;
     @Override public void configureFlutterEngine(FlutterEngine engine) {
@@ -29,6 +30,7 @@ public final class MainActivity extends FlutterActivity {
         RingService.channel(this);
         ReminderReceiver.channel(this);
         preview=new Player(this);
+        pet=new PetVoice(this);
         channel=new MethodChannel(engine.getDartExecutor().getBinaryMessenger(),"meow/alarms");
         channel.setMethodCallHandler(this::handle);
         setVolumeControlStream(AudioManager.STREAM_ALARM);
@@ -60,6 +62,7 @@ public final class MainActivity extends FlutterActivity {
             .put("hidePower",book.store.getBoolean("hidePower",false))
             .put("alarms",list).put("sounds",Sounds.list(book)).put("test",test)
             .put("cat",book.store.getInt("cat",0)).put("garden",book.store.getInt("garden",0))
+            .put("petSound",book.store.getBoolean("petSound",true))
             .put("motion",book.store.getBoolean("motion",true)).put("fade",book.store.getBoolean("fade",false)).put("theme",book.store.getInt("theme",0))
             .put("exact",book.exact()).put("notifications",nm.areNotificationsEnabled() &&
                 ch!=null && ch.getImportance()>=NotificationManager.IMPORTANCE_HIGH)
@@ -106,7 +109,15 @@ public final class MainActivity extends FlutterActivity {
                     try{Sounds.remove(book,(int)call.arguments);}
                     catch(Exception e){result.error("sound",e.getMessage(),null);return;}
                     break;
+                case "pet":
+                    if(resumed==this && RingService.live==null && book.store.getBoolean("petSound",true))
+                        pet.play((int)call.arguments);
+                    result.success(null);return;
+                case "petSound":
+                    book.store.edit().putBoolean("petSound",(boolean)call.arguments).apply();
+                    if(!(boolean)call.arguments)pet.stop();break;
                 case "preview":
+                    pet.stop();
                     JSONObject sample=new JSONObject((String)call.arguments);
                     preview.play(sample.optInt("tone"),false,false,sample.optBoolean("phones"));break;
                 case "quiet": preview.stop();break;
@@ -169,9 +180,13 @@ public final class MainActivity extends FlutterActivity {
         resumed=this;RingService.entered(this);
         if(channel!=null) channel.invokeMethod("refresh",null);
     }
+    void stopPreview(){
+        if(preview!=null) preview.stop();
+        if(pet!=null)pet.stop();
+    }
     @Override protected void onPause() {
         if(resumed==this) resumed=null;
-        if(preview!=null) preview.stop();
+        stopPreview();
         super.onPause();
     }
 }

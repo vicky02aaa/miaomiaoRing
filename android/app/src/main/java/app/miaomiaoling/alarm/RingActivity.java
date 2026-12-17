@@ -30,7 +30,10 @@ public class RingActivity extends Activity implements SensorEventListener {
     private static final int[][] POSES={
         {R.drawable.pose0_0,R.drawable.pose0_1,R.drawable.pose0_2,R.drawable.pose0_3,R.drawable.pose0_4,R.drawable.pose0_5,R.drawable.pose0_6,R.drawable.pose0_7,R.drawable.pose0_8},
         {R.drawable.pose1_0,R.drawable.pose1_1,R.drawable.pose1_2,R.drawable.pose1_3,R.drawable.pose1_4,R.drawable.pose1_5,R.drawable.pose1_6,R.drawable.pose1_7,R.drawable.pose1_8},
-        {R.drawable.pose2_0,R.drawable.pose2_1,R.drawable.pose2_2,R.drawable.pose2_3,R.drawable.pose2_4,R.drawable.pose2_5,R.drawable.pose2_6,R.drawable.pose2_7,R.drawable.pose2_8}
+        {R.drawable.pose2_0,R.drawable.pose2_1,R.drawable.pose2_2,R.drawable.pose2_3,R.drawable.pose2_4,R.drawable.pose2_5,R.drawable.pose2_6,R.drawable.pose2_7,R.drawable.pose2_8},
+        {R.drawable.pose3_0,R.drawable.pose3_1,R.drawable.pose3_2,R.drawable.pose3_3,R.drawable.pose3_4,R.drawable.pose3_5,R.drawable.pose3_6,R.drawable.pose3_7,R.drawable.pose3_8},
+        {R.drawable.pose4_0,R.drawable.pose4_1,R.drawable.pose4_2,R.drawable.pose4_3,R.drawable.pose4_4,R.drawable.pose4_5,R.drawable.pose4_6,R.drawable.pose4_7,R.drawable.pose4_8},
+        {R.drawable.pose5_0,R.drawable.pose5_1,R.drawable.pose5_2,R.drawable.pose5_3,R.drawable.pose5_4,R.drawable.pose5_5,R.drawable.pose5_6,R.drawable.pose5_7,R.drawable.pose5_8}
     };
     // 首帧熟睡，接着睁眼、抬头、摆尾。禁用动态效果时直接显示清醒表情。
     private ImageView companion(){
@@ -39,7 +42,7 @@ public class RingActivity extends Activity implements SensorEventListener {
         if(!animateCat)cat.setImageResource(frames[4]);
         else{
             AnimationDrawable wake=new AnimationDrawable();
-            int tick=new int[]{99,67,123}[actor];
+            int tick=new int[]{99,67,123,73,115,90}[actor];
             for(int frame:new int[]{0,3,4,5,6,7,8,7,6,5,4,3}){
                 wake.addFrame(getDrawable(frames[frame]),frame==0?230:frame==3?260:tick);
             }
@@ -52,7 +55,10 @@ public class RingActivity extends Activity implements SensorEventListener {
         return new String[][]{
             {"团子  ·  伸个懒腰吧","团子  ·  早安，给你一朵小红花","团子  ·  不着急，再来一次"},
             {"薄荷  ·  快跟上我的爪子","薄荷  ·  耶，击个掌！","薄荷  ·  哎呀，再挑战一次！"},
-            {"星豆  ·  慢慢来，我陪你","星豆  ·  今天的第一颗星送你","星豆  ·  稳住，看看提示"}
+            {"星豆  ·  慢慢来，我陪你","星豆  ·  今天的第一颗星送你","星豆  ·  稳住，看看提示"},
+            {"橘宝  ·  起床啦！","橘宝  ·  元气满满！","橘宝  ·  再试一次吧"},
+            {"雪团  ·  轻轻醒来","雪团  ·  给你一个抱抱","雪团  ·  我等你哦"},
+            {"乌米  ·  找到我啦！","乌米  ·  好厉害！","乌米  ·  再想想"}
         }[actor][state];
     }
     private void react(boolean good){
@@ -180,7 +186,7 @@ public class RingActivity extends Activity implements SensorEventListener {
         android.content.SharedPreferences pref=new AlarmBook(this).store;
         int mode=pref.getInt("theme",0);
         int garden=Math.min(2,Math.max(0,pref.getInt("garden",0)));
-        actor=Math.min(2,Math.max(0,pref.getInt("cat",0)));
+        actor=Math.min(POSES.length-1,Math.max(0,pref.getInt("cat",0)));
         animateCat=pref.getBoolean("motion",true)&&android.animation.ValueAnimator.areAnimatorsEnabled();
         PEACH=new int[]{0xFFFFDFC4,0xFFBFEFDD,0xFFE6DAFF}[garden];
         RED=new int[]{0xFFBC4528,0xFF11705E,0xFF6951A7}[garden];

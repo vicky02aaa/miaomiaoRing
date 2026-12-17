@@ -17,7 +17,7 @@ class Delivery extends StatelessWidget {
         builder: (c) => AlertDialog(
           title: const Text('允许响铃时自动打开？'),
           content: const Text(
-            '手机解锁时，闹钟可以打断当前应用，直接进入所选小游戏或关闭页。需要在系统的「显示在其他应用上层」中选择「喵喵铃·稳定版」并允许。此权限允许覆盖其他应用，喵喵铃用它显示响铃卡片或请求打开响铃页。也可以只使用悬浮通知。',
+            '手机解锁时，闹钟可以打断当前应用，直接进入所选小游戏或关闭页。需要在系统的「显示在其他应用上层」中选择「喵喵铃」并允许。此权限允许覆盖其他应用，喵喵铃用它显示响铃卡片或请求打开响铃页。也可以只使用悬浮通知。',
           ),
           actions: [
             TextButton(
@@ -149,7 +149,7 @@ class Delivery extends StatelessWidget {
                   book.battery ? '已加入省电白名单' : '建议加入省电白名单',
                   book.battery
                       ? '当前已豁免 Android 电池优化。'
-                      : '点按后切换到「所有应用」，找到「喵喵铃·稳定版」，选择「不优化」。可降低后台受限的风险，也可能增加耗电。',
+                      : '点按后切换到「所有应用」，找到「喵喵铃」，选择「不优化」。可降低后台受限的风险，也可能增加耗电。',
                   'battery',
                   warn: !book.battery,
                 ),
@@ -193,7 +193,7 @@ class Delivery extends StatelessWidget {
                   tile(
                     Icons.push_pin_outlined,
                     '允许常驻卡片',
-                    '点按后选择喵喵铃·稳定版，允许显示在其他应用上层。',
+                    '点按后选择喵喵铃，允许显示在其他应用上层。',
                     'overlay',
                     warn: true,
                   ),
@@ -227,7 +227,7 @@ class Delivery extends StatelessWidget {
                   tile(
                     Icons.layers_outlined,
                     book.overlay ? '管理上层显示权限' : '去授权上层显示',
-                    book.overlay ? '关闭自动打开后，也可以在系统中撤销权限。' : '在系统列表中选择喵喵铃·稳定版。',
+                    book.overlay ? '关闭自动打开后，也可以在系统中撤销权限。' : '在系统列表中选择喵喵铃。',
                     'overlay',
                     warn: !book.overlay,
                   ),

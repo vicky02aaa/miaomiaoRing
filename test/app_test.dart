@@ -106,7 +106,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('设置'));
     await t.pumpAndSettle();
-    expect(find.text('响铃检查'), findsOneWidget);
+    expect(find.text('权限与后台 · 响铃检查'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());
   });
 }

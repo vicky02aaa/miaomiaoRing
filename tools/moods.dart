@@ -6,7 +6,7 @@ import 'package:miaomiaoling/sunrise.dart';
 void main() {
   test('导出原生角色表情与唤醒关键帧', () async {
     final out = Directory('android/app/src/main/res/drawable-nodpi');
-    for (int cat = 0; cat < 3; cat++) {
+    for (int cat = 0; cat < cats.length; cat++) {
       for (int i = 0; i < 9; i++) {
         final rec = ui.PictureRecorder(), c = ui.Canvas(rec);
         Sunrise(

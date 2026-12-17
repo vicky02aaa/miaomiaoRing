@@ -1,4 +1,4 @@
-"""三只猫的合成叫声。滑音、谐波与共振峰模拟喵声，首尾留出循环间隔。"""
+"""六只猫的合成叫声。滑音、谐波与共振峰模拟喵声，首尾留出循环间隔。"""
 from pathlib import Path
 import wave
 import numpy as np
@@ -7,7 +7,10 @@ rate = 32000
 raw = Path(__file__).resolve().parents[1]/'android/app/src/main/res/raw'
 for i, calls in enumerate([[(.12,.98,415), (1.7,.72,370)],
                            [(.1,.32,570),(.55,.46,660),(1.48,.65,590)],
-                           [(.12,1.35,306),(1.94,.58,348)]]):
+                           [(.12,1.35,306),(1.94,.58,348)],
+                           [(.12,.48,480),(.75,.65,530)],
+                           [(.1,.85,690), (1.4,.5,610)],
+                           [(.12,.62,350),(.94,.38,415), (1.5,.45,365)]]):
     y=np.zeros(rate*3)
     for start,duration,pitch in calls:
         t=np.arange(int(rate*duration))/rate

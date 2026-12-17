@@ -188,6 +188,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         book.cat,
         book.garden,
         book.motion,
+        onPet: book.petSound ? () => book.run('pet', book.cat) : null,
         child: SizedBox(
           height: 175,
           child: Row(
@@ -636,7 +637,7 @@ class Preferences extends StatelessWidget {
           builder: (context, _) => ListView(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
             children: [
-              title('外观与响铃'),
+              title('猫咪与外观'),
               block([
                 ListTile(
                   leading: const Icon(Icons.palette_outlined),
@@ -659,6 +660,16 @@ class Preferences extends StatelessWidget {
                   ),
                 ),
                 SwitchListTile(
+                  secondary: const Icon(Icons.pets_rounded),
+                  value: book.petSound,
+                  onChanged: (v) => book.run('petSound', v),
+                  title: const Text('猫咪互动声音'),
+                  subtitle: const Text('轻触猫咪时播放专属喵声，使用媒体音量；不影响闹钟'),
+                ),
+              ]),
+              title('响铃与唤醒'),
+              block([
+                SwitchListTile(
                   secondary: const Icon(Icons.graphic_eq_rounded),
                   value: book.fade,
                   onChanged: (v) => book.run('fade', v),
@@ -672,7 +683,7 @@ class Preferences extends StatelessWidget {
                   onTap: () => book.run('volume'),
                 ),
               ]),
-              title('响铃检查'),
+              title('权限与后台 · 响铃检查'),
               block([
                 ListTile(
                   leading: const Icon(Icons.alarm_on_rounded),
@@ -717,9 +728,23 @@ class Preferences extends StatelessWidget {
                   ),
                 ),
               ),
+              title('隐私与数据'),
+              block([
+                const ListTile(
+                  leading: Icon(Icons.lock_outline),
+                  title: Text('仅保存在本机'),
+                  subtitle: Text('无需账号，不联网，无广告、数据统计或云同步。闹钟、历史和偏好仅在设备内保存。'),
+                ),
+                const ListTile(
+                  leading: Icon(Icons.folder_open_outlined),
+                  title: Text('本地音频'),
+                  subtitle: Text('只读取你主动选择导入的音频，不扫描相册或其他文件。卸载或清除数据会删除应用内记录。'),
+                ),
+              ]),
+              title('关于'),
               Center(
                 child: Text(
-                  '喵喵铃  0.4.2',
+                  '喵喵铃  0.4.3',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),
@@ -802,6 +827,9 @@ Future<void> openStyle(BuildContext context, Book book) async {
                                   cat,
                                   garden,
                                   motion,
+                                  onPet: book.petSound
+                                      ? () => book.run('pet', cat)
+                                      : null,
                                   child: SizedBox(
                                     height: 160,
                                     child: Align(
@@ -832,10 +860,7 @@ Future<void> openStyle(BuildContext context, Book book) async {
                                                 ),
                                                 const SizedBox(height: 5),
                                                 Text(coats[cat]),
-                                                if (motion &&
-                                                    !MediaQuery.disableAnimationsOf(
-                                                      ctx,
-                                                    ))
+                                                if (book.petSound || motion)
                                                   const Padding(
                                                     padding: EdgeInsets.only(
                                                       top: 10,
@@ -857,54 +882,62 @@ Future<void> openStyle(BuildContext context, Book book) async {
                                 ),
                               ),
                               heading('唤醒伙伴'),
-                              Row(
-                                children: [
-                                  for (int i = 0; i < 3; i++)
-                                    Expanded(
-                                      child: Semantics(
-                                        selected: cat == i,
-                                        button: true,
-                                        child: Card(
-                                          elevation: 0,
-                                          clipBehavior: Clip.antiAlias,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              16,
+                              for (
+                                int start = 0;
+                                start < cats.length;
+                                start += 3
+                              )
+                                Row(
+                                  children: [
+                                    for (
+                                      int i = start;
+                                      i < start + 3 && i < cats.length;
+                                      i++
+                                    )
+                                      Expanded(
+                                        child: Semantics(
+                                          selected: cat == i,
+                                          button: true,
+                                          child: Card(
+                                            elevation: 0,
+                                            clipBehavior: Clip.antiAlias,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                              side: BorderSide(
+                                                color: cat == i
+                                                    ? theme.colorScheme.primary
+                                                    : Colors.transparent,
+                                                width: 2,
+                                              ),
                                             ),
-                                            side: BorderSide(
-                                              color: cat == i
-                                                  ? theme.colorScheme.primary
-                                                  : Colors.transparent,
-                                              width: 2,
-                                            ),
-                                          ),
-                                          child: InkWell(
-                                            onTap: () => set(() => cat = i),
-                                            child: Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    vertical: 9,
-                                                  ),
-                                              child: Column(
-                                                children: [
-                                                  CustomPaint(
-                                                    painter: Sunrise(
-                                                      dark,
-                                                      cat: i,
-                                                      portrait: true,
+                                            child: InkWell(
+                                              onTap: () => set(() => cat = i),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      vertical: 9,
                                                     ),
-                                                    size: const Size(70, 42),
-                                                  ),
-                                                  Text(cats[i]),
-                                                ],
+                                                child: Column(
+                                                  children: [
+                                                    CustomPaint(
+                                                      painter: Sunrise(
+                                                        dark,
+                                                        cat: i,
+                                                        portrait: true,
+                                                      ),
+                                                      size: const Size(70, 42),
+                                                    ),
+                                                    Text(cats[i]),
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                ],
-                              ),
+                                  ],
+                                ),
                               heading('场景配色'),
                               choices(gardens, garden, (i) => garden = i),
                               heading('显示模式'),

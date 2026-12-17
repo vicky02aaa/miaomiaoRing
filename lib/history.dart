@@ -18,7 +18,7 @@ class WakeRecord {
       firstRing = row['firstRing'] ?? 0,
       ended = row['ended'] ?? 0,
       elapsed = row['elapsed'] ?? 0,
-      cat = ((row['cat'] as int?) ?? 0).clamp(0, 2),
+      cat = ((row['cat'] as int?) ?? 0).clamp(0, cats.length - 1),
       snoozes = row['snoozes'] ?? 0,
       hold = row['hold'] ?? 0;
   DateTime get date => DateTime.parse(day);

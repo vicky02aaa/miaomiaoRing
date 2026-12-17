@@ -14,7 +14,7 @@ final class HistoryData {
         a.put("historyKey",a.optInt("id")+":"+a.optString("revision")+":"+due).put("historyDue",due)
             .put("historyDay",local.toLocalDate().toString())
             .put("historyTime",String.format(java.util.Locale.ROOT,"%02d:%02d",local.getHour(),local.getMinute()))
-            .put("historyCat",Math.max(0,Math.min(2,cat)));
+            .put("historyCat",Math.max(0,Math.min(5,cat)));
     }
     static JSONObject event(JSONObject old,JSONObject a,String status,long now,String game) throws JSONException {
         JSONObject row=old==null?new JSONObject():new JSONObject(old.toString());

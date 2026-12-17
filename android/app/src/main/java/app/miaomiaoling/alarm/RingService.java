@@ -159,7 +159,7 @@ public final class RingService extends Service {
         int duration=WakeSession.duration(a);
         wake.acquire((duration+1)*60*1000L);
         if(!phones)audio.requestAudioFocus(focus);
-        if(MainActivity.resumed!=null)MainActivity.resumed.preview.stop();
+        if(MainActivity.resumed!=null)MainActivity.resumed.stopPreview();
         player.ramp(a.optInt("ramp",30));
         player.play(a.optInt("tone"),true,WakeSession.fade(a,book.store.getBoolean("fade",false)),phones);
         if(a.optBoolean("vibrate")) vibrate(this);

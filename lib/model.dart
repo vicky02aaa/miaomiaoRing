@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'sunrise.dart' show cats;
 
 const tones = {
   0: '晨光琴音',
@@ -16,6 +17,9 @@ const tones = {
   -9: '团子 · 软绵双喵',
   -10: '薄荷 · 雀跃三连',
   -11: '星豆 · 低声长喵',
+  -12: '橘宝 · 元气喵',
+  -13: '雪团 · 轻声喵',
+  -14: '乌米 · 好奇喵',
   2: '系统闹钟铃声',
 };
 const week = ['一', '二', '三', '四', '五', '六', '日'];
@@ -212,7 +216,7 @@ void tip(String text) {
 class Book extends ChangeNotifier {
   static const bridge = MethodChannel('meow/alarms');
   int theme = 0, test = 0, cat = 0, garden = 0;
-  bool motion = true;
+  bool motion = true, petSound = true;
   bool battery = true,
       restricted = false,
       overlay = false,
@@ -254,7 +258,8 @@ class Book extends ChangeNotifier {
   Future<bool> run(String method, [dynamic data]) async {
     try {
       final raw = await bridge.invokeMethod<String>(method, data);
-      if (method == 'preview' || method == 'quiet') return true;
+      if (method == 'preview' || method == 'quiet' || method == 'pet')
+        return true;
       final r = jsonDecode(raw!);
       sounds = {
         for (final e in (r['sounds'] ?? {}).entries)
@@ -279,7 +284,8 @@ class Book extends ChangeNotifier {
       test = r['test'];
       ringing = r['ringing'];
       theme = r['theme'];
-      cat = ((r['cat'] as int?) ?? 0).clamp(0, 2);
+      cat = ((r['cat'] as int?) ?? 0).clamp(0, cats.length - 1);
+      petSound = r['petSound'] ?? true;
       garden = ((r['garden'] as int?) ?? 0).clamp(0, 2);
       motion = r['motion'] ?? true;
       fade = r['fade'];

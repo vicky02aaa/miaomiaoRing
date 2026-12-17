@@ -2,8 +2,15 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-const cats = ['团子', '薄荷', '星豆'];
-const coats = ['团子慢热，喜欢晒太阳', '薄荷好奇，爱追新芽', '星豆沉稳，喜欢看星星'];
+const cats = ['团子', '薄荷', '星豆', '橘宝', '雪团', '乌米'];
+const coats = [
+  '团子慢热，喜欢晒太阳',
+  '薄荷好奇，爱追新芽',
+  '星豆沉稳，喜欢看星星',
+  '橘宝活泼，喜欢追尾巴',
+  '雪团温柔，喜欢贴贴',
+  '乌米机灵，喜欢捉迷藏',
+];
 const gardens = ['蜜桃晨光', '薄荷山谷', '星糖暮色'];
 const dayColors = [Color(0xffbc4528), Color(0xff11705e), Color(0xff6951a7)];
 const nightColors = [Color(0xffffaa87), Color(0xff80e2c6), Color(0xffc8b6ff)];
@@ -13,6 +20,7 @@ class CatScene extends StatefulWidget {
   final bool dark, motion;
   final int cat, garden;
   final Widget child;
+  final VoidCallback? onPet;
   const CatScene(
     this.dark,
     this.cat,
@@ -20,6 +28,7 @@ class CatScene extends StatefulWidget {
     this.motion, {
     super.key,
     required this.child,
+    this.onPet,
   });
   @override
   State<CatScene> createState() => _CatSceneState();
@@ -36,7 +45,7 @@ class _CatSceneState extends State<CatScene>
   void play(bool tap) {
     touched = tap;
     controller.duration = Duration(
-      milliseconds: [2600, 1650, 3100][widget.cat],
+      milliseconds: [2600, 1650, 3100, 1800, 2800, 2100][widget.cat],
     );
     controller.forward(from: 0);
   }
@@ -79,9 +88,15 @@ class _CatSceneState extends State<CatScene>
   @override
   Widget build(BuildContext context) => Semantics(
     label: cats[widget.cat],
-    button: enabled,
+    button: enabled || widget.onPet != null,
     child: GestureDetector(
-      onTap: enabled ? () => play(true) : null,
+      behavior: HitTestBehavior.opaque,
+      onTap: enabled || widget.onPet != null
+          ? () {
+              if (enabled) play(true);
+              widget.onPet?.call();
+            }
+          : null,
       child: RepaintBoundary(
         child: AnimatedBuilder(
           animation: controller,
@@ -298,17 +313,34 @@ class Sunrise extends CustomPainter {
       c.translate(w - 170 * s, h - 173 * s);
     }
     c.scale(s);
-    final ink = cat == 0 ? const Color(0xff503633) : const Color(0xff343348),
-        white = cat == 2 ? const Color(0xffabb7df) : const Color(0xfffff6e6),
+    final ink = cat == 5
+            ? const Color(0xff251d30)
+            : cat == 0
+            ? const Color(0xff503633)
+            : const Color(0xff343348),
+        white = [
+          const Color(0xfffff6e6),
+          const Color(0xfffff6e6),
+          const Color(0xffabb7df),
+          const Color(0xffffd89f),
+          const Color(0xfff7fbff),
+          const Color(0xff898393),
+        ][cat],
         ginger = [
           const Color(0xfff39654),
           const Color(0xfffffdf3),
           const Color(0xff737cad),
+          const Color(0xffed9145),
+          const Color(0xffdbe8f0),
+          const Color(0xff494150),
         ][cat],
         black = [
           const Color(0xff645158),
           const Color(0xfffffdf3),
           const Color(0xff737cad),
+          const Color(0xffd87b35),
+          const Color(0xffeaf2f9),
+          const Color(0xff605467),
         ][cat];
     oval(
       90,
@@ -324,7 +356,7 @@ class Sunrise extends CustomPainter {
 
     c.save();
     if (mood == Mood.cheer || mood == Mood.wake) {
-      c.translate(0, -[3.0, 7.0, 4.0][cat] * breath);
+      c.translate(0, -[3.0, 7.0, 4.0, 8.0, 2.0, 5.0][cat] * breath);
       if (cat == 1) c.translate(3 * sweep, 0);
     }
     c.translate(0, 149);
@@ -435,6 +467,23 @@ class Sunrise extends CustomPainter {
       star(91, 90, 11 + 2 * breath, const Color(0xffffe383));
       star(78, 96, 4, Colors.white);
       oval(67, 125, 18, 10, const Color(0xfff8e8dc));
+    }
+    if (cat == 3) {
+      for (final x in [54.0, 67.0, 80.0]) {
+        line(
+          Path()
+            ..moveTo(x, 78)
+            ..quadraticBezierTo(x + 2, 88, 67 + (x - 67) * .65, 94),
+          const Color(0xffaf592b),
+          3.6,
+        );
+      }
+    } else if (cat == 4) {
+      star(94, 94, 8, const Color(0xff9dc6ec));
+      star(102, 85, 4, const Color(0xffb6a6e7));
+    } else if (cat == 5) {
+      oval(67, 126, 19, 11, const Color(0xffb6abbc));
+      star(91, 91, 7, const Color(0xfff6c86e));
     }
     for (final x in [0, 1]) {
       c.save();
