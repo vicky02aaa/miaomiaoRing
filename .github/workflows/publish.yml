@@ -1,0 +1,29 @@
+name: Publish verified releases
+on:
+  push:
+    branches: [publish-series-411]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verified fast forward
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '00a8502bd8abb45106e1a0c4dee77ba74f644ab8a548f010e9fc4be6f87cee76  series411.bundle' | sha256sum -c
+          git fetch ./series411.bundle refs/heads/main:refs/heads/verified refs/tags/v0.4.11:refs/tags/v0.4.11 refs/tags/v0.4.12:refs/tags/v0.4.12 refs/tags/v0.4.13:refs/tags/v0.4.13 refs/tags/v0.4.14:refs/tags/v0.4.14 refs/tags/v0.4.15:refs/tags/v0.4.15 refs/tags/v0.5.0-rc.1:refs/tags/v0.5.0-rc.1
+          test "$(git rev-parse verified)" = 5ebfebaca5d84f8d4db395a82c17013cace356cf
+          git merge-base --is-ancestor origin/main verified
+          git push --atomic origin refs/heads/verified:refs/heads/main refs/tags/v0.4.11 refs/tags/v0.4.12 refs/tags/v0.4.13 refs/tags/v0.4.14 refs/tags/v0.4.15 refs/tags/v0.5.0-rc.1
+          for tag in v0.4.11 v0.4.12 v0.4.13 v0.4.14 v0.4.15 v0.5.0-rc.1; do
+            git archive --prefix=Miaomiaoling/ "$tag^{}" -o "miaomiaoRing-$tag-source.zip"
+            flag=''
+            if [[ "$tag" == 'v0.5.0-rc.1' ]]; then flag=--prerelease; fi
+            gh release create "$tag" $flag --verify-tag --draft --title "喵喵铃 $tag" --notes "$(git log -1 --format=%s "$tag") 已通过自动化测试和长期签名验证，真机升级与后台响铃待验证。" "miaomiaoRing-$tag-source.zip"
+          done
