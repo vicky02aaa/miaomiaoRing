@@ -133,21 +133,21 @@ class Alarm {
     id: a['id'],
     hour: a['hour'],
     minute: a['minute'],
-    days: a['days'],
+    days: (a['days'] as int).clamp(0, 127),
     tone: a['tone'],
     snooze: a['snooze'],
     // 老版本没有任务与次数设置，升级时保持原本的不限次数。
     tasks: [
-      for (final t in ((a['tasks'] as List?) ?? []).take(1))
+      for (final t in ((a['tasks'] as List?) ?? []).take(1).cast<Map>())
         if (wakeKinds.containsKey(t['kind']))
           WakeTask.from(t)
         else if (t['kind'] == 'photo' || t['kind'] == 'code')
-          WakeTask('dial', level: t['level'] ?? 1),
+          WakeTask('dial', level: ((t['level'] as int?) ?? 1).clamp(0, 2)),
     ],
     limit: a['limit'] ?? -1,
     used: a['used'] ?? 0,
     duration: a['duration'] ?? 10,
-    fadeMode: a['fadeMode'] ?? 0,
+    fadeMode: ((a['fadeMode'] as int?) ?? 0).clamp(0, 2),
     ramp: const [10, 30, 60, 90].contains(a['ramp']) ? a['ramp'] : 30,
     hold: const [2, 3, 5].contains(a['hold']) ? a['hold'] : 0,
     shrink: a['shrink'] == true,
@@ -185,6 +185,16 @@ class Alarm {
     'vibrate': vibrate,
     'enabled': on ?? enabled,
   });
+  String skipForEdit(int h, int m, int mask, String ruleMode, DateTime now) =>
+      repeats &&
+          h == hour &&
+          m == minute &&
+          mask == days &&
+          ruleMode == mode &&
+          skipPending(now)
+      ? skip
+      : '';
+
   bool skipPending(DateTime now) {
     final d = DateTime.tryParse(skip);
     return d != null &&
@@ -242,11 +252,14 @@ class Book extends ChangeNotifier {
       ready = false;
   Map<int, String> sounds = {};
   String soundName(int i) => tones[i] ?? sounds[i] ?? '音频不可用';
+  int invalidAlarms = 0;
   List<Alarm> alarms = [];
   Alarm? get next {
-    final on = alarms.where((a) => a.enabled).toList()
-      ..sort((a, b) => a.at.compareTo(b.at));
-    return on.firstOrNull;
+    Alarm? earliest;
+    for (final a in alarms) {
+      if (a.enabled && (earliest == null || a.at < earliest.at)) earliest = a;
+    }
+    return earliest;
   }
 
   Map<String, String> get issues => {
@@ -300,7 +313,26 @@ class Book extends ChangeNotifier {
       garden = ((r['garden'] as int?) ?? 0).clamp(0, 2);
       motion = r['motion'] ?? true;
       fade = r['fade'];
-      alarms = [for (final a in r['alarms']) Alarm.read(a)]
+      final rows = <Alarm>[];
+      invalidAlarms = 0;
+      for (final row in r['alarms']) {
+        try {
+          final a = Alarm.read(row);
+          if (a.hour < 0 ||
+              a.hour >= 24 ||
+              a.minute < 0 ||
+              a.minute >= 60 ||
+              a.at < 0 ||
+              a.at > 8640000000000000) {
+            invalidAlarms++;
+            continue;
+          }
+          rows.add(a);
+        } on TypeError {
+          invalidAlarms++;
+        }
+      }
+      alarms = rows
         ..sort((a, b) {
           int c = a.time.compareTo(b.time);
           return c != 0 ? c : a.id.compareTo(b.id);

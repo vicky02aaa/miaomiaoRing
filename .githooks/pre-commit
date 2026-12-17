@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+# 确保实际测试的源码与暂存区相同。
+git diff --cached --check
+git diff --quiet -- lib android/app/src test pubspec.yaml || { echo '请先核对未暂存的源码修改'; exit 1; }
+test -s "${JSON_JAR:?请配置 JSON_JAR}"
+test -s "${ANDROID_HOME:?请配置 ANDROID_HOME}/platforms/android-36/android.jar"
+sh tools/test.sh

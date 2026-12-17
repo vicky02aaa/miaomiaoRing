@@ -13,7 +13,7 @@ public final class AlarmReceiver extends BroadcastReceiver {
         long at=i.getLongExtra("at",0);
         try{
             JSONObject row=b.get(id);
-            if(row==null||!Arrival.matches(id,at,row.optLong("at"),System.currentTimeMillis()))return;
+            if(row==null||!row.optBoolean("enabled")||!Arrival.matches(id,at,row.optLong("at"),System.currentTimeMillis()))return;
             b.trace("系统广播已送达",at);
             c.startForegroundService(new Intent(c,RingService.class).setAction(AlarmBook.FIRE)
                     .putExtra("id",id).putExtra("at",at).putExtra("primary",true));

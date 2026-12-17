@@ -3,6 +3,31 @@ import 'package:flutter/material.dart';
 import 'model.dart';
 import 'sunrise.dart';
 
+// 每行独立解析。日期必须与查询月份一致，禁止把无效日期自动进位到下个月。
+List<WakeRecord> readMonth(List rows, String month) {
+  final result = <WakeRecord>[];
+  for (final row in rows) {
+    if (row is! Map) continue;
+    try {
+      final r = WakeRecord(row);
+      final d = DateTime.tryParse(r.day);
+      if (d == null || r.day != '$month-${two(d.day)}' || monthKey(d) != month)
+        continue;
+      if ([
+        r.due,
+        r.firstReceived,
+        r.firstRing,
+        r.ended,
+      ].any((t) => t < 0 || t > 8640000000000000))
+        continue;
+      result.add(r);
+    } on TypeError {
+      continue;
+    }
+  }
+  return result;
+}
+
 class WakeRecord {
   final String key, day, time, label, status, game;
   final int due, firstReceived, firstRing, ended, elapsed, cat, snoozes, hold;
@@ -404,7 +429,7 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
   bool loading = true, failed = false, statistics = false;
   int? selectedDay;
   HistoryFilter filter = HistoryFilter.all;
-  int request = 0;
+  int request = 0, invalidRows = 0;
   @override
   void initState() {
     super.initState();
@@ -434,16 +459,15 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
         'history',
         monthKey(month),
       );
-      final list =
-          (jsonDecode(raw ?? '[]') as List)
-              .map((r) => WakeRecord(r as Map))
-              .toList()
-            ..sort((a, b) {
-              final day = b.day.compareTo(a.day);
-              return day == 0 ? b.due.compareTo(a.due) : day;
-            });
+      final rows = jsonDecode(raw ?? '[]') as List;
+      final list = readMonth(rows, monthKey(month))
+        ..sort((a, b) {
+          final day = b.day.compareTo(a.day);
+          return day == 0 ? b.due.compareTo(a.due) : day;
+        });
       if (!mounted || request != stamp) return;
       setState(() {
+        invalidRows = rows.length - list.length;
         records = list;
         loading = false;
       });
@@ -714,6 +738,8 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
+                if (!loading && !failed && invalidRows > 0)
+                  Text('已跳过 $invalidRows 条异常记录，本月统计仅含有效数据'),
                 if (loading)
                   const Expanded(
                     child: Center(child: CircularProgressIndicator()),

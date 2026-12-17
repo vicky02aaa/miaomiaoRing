@@ -21,6 +21,11 @@ public class ArrivalTest {
         check(!Arrival.canRetry(at,at+60001));
         check(!Arrival.canRetry(0,at));
         check(!Arrival.canRetry(at+1,at));
-        System.out.println("15 trigger and recovery checks passed");
+        check(Arrival.allocate(0,i->i==1||i==2)==3);
+        check(Arrival.allocate(-1,i->false)==1);
+        check(Arrival.allocate(90,i->false)==91);
+        try{Arrival.allocate(Integer.MAX_VALUE,i->false);throw new AssertionError();}
+        catch(IllegalStateException expected){}
+        System.out.println("19 trigger, recovery and allocation checks passed");
     }
 }

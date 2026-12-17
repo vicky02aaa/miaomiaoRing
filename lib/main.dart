@@ -454,6 +454,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           onPressed: () => book.run('ring'),
                           child: const Text('正在响铃，点按打开'),
                         ),
+                      if (book.invalidAlarms > 0)
+                        ListTile(
+                          leading: const Icon(Icons.warning_amber),
+                          title: Text('有 ${book.invalidAlarms} 条闹钟数据异常，暂时无法显示'),
+                          subtitle: const Text('原数据仍保留，请核对重要闹钟并另设提醒。'),
+                        ),
                       if (book.ready && book.warnPower && issues.isEmpty)
                         Card(
                           elevation: 0,

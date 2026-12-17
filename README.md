@@ -1,3 +1,9 @@
+# 喵喵铃 0.4.7 · 筑基
+
+Android 构建号 18。保留原包名、长期签名和本地数据格式。详情见 [更新记录](CHANGELOG.md)、[需求与审计矩阵](docs/AUDIT-047.md)、[测试报告](TEST_REPORT.md)。
+
+开发环境准备好 Flutter、JDK 17、Android SDK 36 和 org.json 后，配置 ANDROID_HOME 和 JSON_JAR，运行 flutter pub get。可用 git config core.hooksPath .githooks 启用提交检查。使用独立保管的原签名配置构建后，运行 bash tools/verify-release.sh 检查版本、签名、权限、对齐、敏感文件及内置音频。
+
 # 喵喵铃 0.4.6 · 后台恢复与响铃诊断
 
 - 进入「设置 → 后台与响铃」可查看最近 30 条本机诊断记录。记录只含处理阶段和时间，清除时不会删除闹钟与起床历史。

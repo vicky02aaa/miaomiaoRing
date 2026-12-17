@@ -33,7 +33,10 @@ final class HistoryStore extends SQLiteOpenHelper {
         JSONArray result=new JSONArray();
         try(Cursor c=getReadableDatabase().query("events",new String[]{"payload"},"day>=? AND day<?",
                 new String[]{m.atDay(1).toString(),m.plusMonths(1).atDay(1).toString()},null,null,"day DESC,due DESC")){
-            while(c.moveToNext())result.put(new JSONObject(c.getString(0)));
+            while(c.moveToNext()){
+                try{result.put(new JSONObject(c.getString(0)));}
+                catch(JSONException invalid){result.put(JSONObject.NULL);}
+            }
         }
         return result;
     }

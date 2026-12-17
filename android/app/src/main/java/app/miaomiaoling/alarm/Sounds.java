@@ -20,8 +20,9 @@ final class Sounds {
             out.put(key.substring(5),b.store.getString(key,""));
         return out;
     }
-    static synchronized void remove(AlarmBook b,int id)throws Exception{
+    static void remove(AlarmBook b,int id)throws Exception{
         if(id<3)throw new IOException("无法删除内置铃声");
+        if(!b.store.contains("sound"+id))throw new IOException("铃声不存在或还未导入完成");
         for(JSONObject a:b.all())if(a.optInt("tone")==id)throw new IOException("请先更换使用此铃声的闹钟或取消试响");
         if(RingService.live!=null)throw new IOException("请在响铃结束后再删除");
         File f=file(b.app,id);

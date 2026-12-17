@@ -80,7 +80,7 @@ final class AlarmBook {
     }
     private void armReminder(JSONObject a,long at){
         int id=a.optInt("id");
-        cancelReminder(id);
+        try{cancelReminder(id);}catch(RuntimeException ignored){log("清理提前提醒失败",at);}
         long when=at-a.optInt("reminder")*60000L;
         if(id==0 || a.optInt("reminder")<=0 || a.optBoolean("snoozing") || when<=System.currentTimeMillis())return;
         // 提前提醒可延迟，优先保障真实的 setAlarmClock 不受空闲模式配额竞争。
@@ -88,7 +88,7 @@ final class AlarmBook {
         catch(RuntimeException e){android.util.Log.w("Meow","提前提醒排期失败",e);}
     }
     private void cancel(int id) {
-        cancelReminder(id);
+        try{cancelReminder(id);}catch(RuntimeException ignored){log("清理提前提醒失败",0);}
         PendingIntent primary=broadcast(id,0,false);
         if(primary!=null){manager.cancel(primary);primary.cancel();}
         PendingIntent op = operation(id, 0, false);
@@ -132,7 +132,7 @@ final class AlarmBook {
     }
     void save(JSONObject a) throws JSONException {
         if (a.optInt("id")<=0) {
-            int id=store.getInt("sequence",0)+1;
+            int id=Arrival.allocate(store.getInt("sequence",0),candidate->store.contains("a"+candidate));
             store.edit().putInt("sequence",id).apply();
             a.put("id",id);
         }
@@ -182,7 +182,7 @@ final class AlarmBook {
     // 先保存下一次触发时间，关闭或超时不影响明天的任务。
     JSONObject consume(int id,long at) throws JSONException {
         JSONObject a=get(id);
-        if(a==null||at<=0||at!=a.optLong("at"))return null;
+        if(a==null||!a.optBoolean("enabled")||at<=0||at!=a.optLong("at"))return null;
         JSONObject ringing=new JSONObject(a.toString());
         HistoryData.attach(ringing,store.getInt("cat",0),System.currentTimeMillis(),ZoneId.systemDefault());
         HistoryStore.mark(this,ringing,"queued",System.currentTimeMillis(),null);

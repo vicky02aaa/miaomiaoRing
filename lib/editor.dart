@@ -74,6 +74,10 @@ class _EditorState extends State<Editor> {
     days: days,
     mode: mode,
     date: date,
+    // 非排期编辑不应撤销用户已确认的跳过日期。
+    skip:
+        widget.alarm?.skipForEdit(hour, minute, days, mode, DateTime.now()) ??
+        '',
     reminder: reminder,
     tone: tone,
     phones: phones,
@@ -145,7 +149,7 @@ class _EditorState extends State<Editor> {
         return;
       }
     }
-    if (!await widget.book.allowed(context) || !mounted) return;
+    if (!await widget.book.allowed(context) || !mounted || busy) return;
     setState(() => busy = true);
     final a = makeAlarm(tasks);
     final ok = await widget.book.run('save', a.encode());

@@ -77,12 +77,20 @@ void main() {
     expect(book.alarms.single.days, 31);
     expect(book.alarms.single.hour, 7);
     expect(find.text('早课'), findsOneWidget);
+    // 仅编辑标签等非排期项时，既有跳过日期必须保留。
+    raw['alarms'][0]['skip'] = '2099-01-05';
+    await book.run('state');
+    await t.pumpAndSettle();
+    await tap(find.text('早课'));
+    await tap(find.text('保存并开启'));
+    expect(book.alarms.single.skip, '2099-01-05');
     await tap(find.byType(Switch));
     expect(book.alarms.single.enabled, isFalse);
     await tap(find.text('早课'));
     await tap(find.text('每天'));
     await tap(find.text('保存并开启'));
     expect(book.alarms.single.days, 127);
+    expect(book.alarms.single.skip, isEmpty);
     expect(book.alarms.single.enabled, isTrue);
     await tap(find.text('早课'));
     await tap(find.byTooltip('删除闹钟'));

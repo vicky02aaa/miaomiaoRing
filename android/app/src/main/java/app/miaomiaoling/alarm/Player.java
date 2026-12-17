@@ -87,13 +87,22 @@ final class Player {
             else p.setDataSource(app,uri);
             p.setLooping(loop);
             p.setOnErrorListener((mp,what,extra)->{ if(player==mp) fallback(tone,loop,fade,phones); return true; });
+            // 异步准备卡住时也必须进入备用音频流程；切换铃声后旧回调失效。
+            Runnable deadline=()->{if(player==p)fallback(tone,loop,fade,phones);};
+            timer.postDelayed(deadline,8000);
             p.setOnPreparedListener(mp->{
                 if(player!=mp) return;
-                if(phones)mp.setVolume(0,0);
-                else if(fade)mp.setVolume(.12f,.12f);
-                mp.start();
-                if(phones)timer.postDelayed(()->begin(mp,true,loop,fade),300);
-                else begin(mp,false,loop,fade);
+                timer.removeCallbacks(deadline);
+                try {
+                    if(phones)mp.setVolume(0,0);
+                    else if(fade)mp.setVolume(.12f,.12f);
+                    mp.start();
+                    if(phones)timer.postDelayed(()->{
+                        try{begin(mp,true,loop,fade);}
+                        catch(RuntimeException e){if(player==mp)silent(loop);}
+                    },300);
+                    else begin(mp,false,loop,fade);
+                }catch(RuntimeException e){if(player==mp)fallback(tone,loop,fade,phones);}
             });
             p.prepareAsync();
         } catch(Exception e) {
