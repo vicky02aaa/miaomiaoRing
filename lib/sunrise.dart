@@ -140,7 +140,7 @@ class _CatSceneState extends State<CatScene>
     if (!enabled) return;
     timer = Timer.periodic(const Duration(seconds: 6), (_) {
       if (!controller.isAnimating && !dragging && TickerMode.of(context)) {
-        idleMood = [Mood.yawn, Mood.curious, Mood.stretch][idleIndex++ % 3];
+        idleMood = idleExpression(widget.cat, DateTime.now().hour, idleIndex++);
         play(_Interaction.idle);
       }
     });
@@ -576,10 +576,13 @@ class Sunrise extends CustomPainter {
       6,
     );
     c.restore();
-    c.translate(0, -4 * breath);
+    c.translate(
+      [0.0, 2.0, -1.0, 3.0, 1.0, -2.0][cat] * sweep,
+      -[4.0, 6.0, 2.0, 7.0, 3.0, 5.0][cat] * breath,
+    );
     if (mood == Mood.curious) {
       c.translate(67, 112);
-      c.rotate(-.06 * breath);
+      c.rotate([-.09, .14, -.05, -.16, .08, .12][cat] * breath);
       c.translate(-67, -112);
     }
     final head = Path()
@@ -834,4 +837,24 @@ class Sunrise extends CustomPainter {
       mood != oldDelegate.mood ||
       portrait != oldDelegate.portrait ||
       petOffset != oldDelegate.petOffset;
+}
+
+// 每隔一次按当地时间活动，间隔中交替展示每只猫的招牌动作。
+Mood idleExpression(int cat, int hour, int cycle) {
+  if (cycle.isEven)
+    return switch (hour) {
+      < 6 || >= 22 => Mood.yawn,
+      < 10 => Mood.stretch,
+      < 18 => Mood.curious,
+      _ => Mood.cuddle,
+    };
+  const traits = [
+    [Mood.yawn, Mood.cuddle],
+    [Mood.curious, Mood.cheer],
+    [Mood.sleep, Mood.stretch],
+    [Mood.cheer, Mood.stretch],
+    [Mood.cuddle, Mood.love],
+    [Mood.curious, Mood.pout],
+  ];
+  return traits[cat][cycle ~/ 2 % 2];
 }

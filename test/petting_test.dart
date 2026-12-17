@@ -93,12 +93,18 @@ void main() {
     await t.pump(const Duration(seconds: 6));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
-    expect(painter(t).mood, Mood.yawn);
+    expect(
+      painter(t).mood,
+      idleExpression(painter(t).cat, DateTime.now().hour, 0),
+    );
     await t.pump(const Duration(seconds: 3));
     await t.pump(const Duration(seconds: 3));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
-    expect(painter(t).mood, Mood.curious);
+    expect(
+      painter(t).mood,
+      idleExpression(painter(t).cat, DateTime.now().hour, 1),
+    );
     expect(calls, 0);
     await t.pumpWidget(scene(() => calls++, cat: 5));
     expect(painter(t).mood, Mood.sleep);
