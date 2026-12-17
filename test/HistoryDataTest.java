@@ -31,7 +31,9 @@ public final class HistoryDataTest {
         JSONObject newer=new JSONObject().put("id",9).put("at",due);
         HistoryData.attach(newer,5,now,zone);
         yes(HistoryData.event(null,newer,"ringing",now,null).getInt("cat")==5,"new cat snapshot");
+        next.put("retryDue",due);
         HistoryData.reset(next);yes(HistoryData.key(next).isEmpty(),"new recurrence cleared");
+        yes(!next.has("retryDue"),"retry deadline cleared on recurrence");
         JSONObject test=new JSONObject().put("id",0).put("at",due);
         HistoryData.attach(test,0,now,zone);yes(HistoryData.key(test).isEmpty(),"test excluded");
         System.out.println("History chain, snooze, timing, statuses, timezone and trial exclusion passed");

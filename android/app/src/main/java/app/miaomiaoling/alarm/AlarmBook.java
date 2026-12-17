@@ -196,6 +196,7 @@ final class AlarmBook {
             !WakeSession.canSnooze(original)) throw new IllegalStateException("贪睡不可用");
         long at=System.currentTimeMillis()+60000L*WakeSession.interval(original);
         HistoryData.copy(original,a);
+        a.remove("retryDue");
         a.put("snoozing",true).put("used",original.optInt("used")+1);
         apply(a,at);
     }
@@ -209,11 +210,14 @@ final class AlarmBook {
             try {
             int id=a.getInt("id");
             long at=a.getLong("at");
+            long due=a.optLong("retryDue",at);
             if(id==0) {
-                if(at<now-60000) remove(0); else if(at<=now)apply(a,now+1000);else arm(id,at);
+                if(at>now)arm(id,at);
+                else if(Arrival.canRetry(due,now))apply(a.put("retryDue",due),now+1000);
+                else remove(0);
                 continue;
             }
-            boolean recovering=a.has("historyDue") && at>now && at-now<=5000;
+            boolean recovering=a.has("retryDue") || (a.has("historyDue") && at>now && at-now<=5000);
             if(!recovering && !a.optBoolean("snoozing") && (zoneChanged || repeats(a) || "date".equals(a.optString("mode"))) &&
                     (at>now || now-at>60000)){
                 long future=next(a,now);
@@ -221,7 +225,8 @@ final class AlarmBook {
                 at=future;
             }
             if(at<=now) {
-                if(at>0 && now-at<=60000){
+                if(Arrival.canRetry(due,now)){
+                    a.put("retryDue",due);
                     if(!a.optBoolean("snoozing")&&!a.has("historyDue"))a.put("historyDue",at);
                     at=now+1500;
                 }

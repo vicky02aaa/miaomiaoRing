@@ -36,6 +36,7 @@ final class HistoryData {
         return row;
     }
     static void reset(JSONObject a){
+        a.remove("retryDue");
         for(String k:new String[]{"historyKey","historyDue","historyDay","historyTime","historyCat"})a.remove(k);
     }
     static void copy(JSONObject from,JSONObject to) throws JSONException {

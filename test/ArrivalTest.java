@@ -16,6 +16,11 @@ public class ArrivalTest {
         check(Arrival.recover(at+60000,at));
         check(!Arrival.recover(at,at+1));
         check(!Arrival.recover(at+1800001,at));
-        System.out.println("10 trigger and recovery checks passed");
+        check(Arrival.canRetry(at,at));
+        check(Arrival.canRetry(at,at+60000));
+        check(!Arrival.canRetry(at,at+60001));
+        check(!Arrival.canRetry(0,at));
+        check(!Arrival.canRetry(at+1,at));
+        System.out.println("15 trigger and recovery checks passed");
     }
 }
