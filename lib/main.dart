@@ -34,8 +34,22 @@ ThemeData palette(bool dark, [int garden = 0]) {
       );
   final canvas = Color(
     (dark
-        ? const [0xff191922, 0xff102320, 0xff1b1827]
-        : const [0xfffaf6f0, 0xfff0f8f5, 0xfff7f4fc])[garden],
+        ? const [
+            0xff191922,
+            0xff102320,
+            0xff1b1827,
+            0xff251916,
+            0xff181e28,
+            0xff14131b,
+          ]
+        : const [
+            0xfffaf6f0,
+            0xfff0f8f5,
+            0xfff7f4fc,
+            0xfffff5ec,
+            0xfff2f7fc,
+            0xfff2eff7,
+          ])[garden],
   );
   return ThemeData(
     useMaterial3: true,
@@ -1007,13 +1021,9 @@ class Preferences extends StatelessWidget {
               const ListTile(
                 title: Text('互动声音署名'),
                 subtitle: Text(
-                  'Yair Haklai · Audio file of cat meowing.ogg，Wikimedia Commons。剪辑、变速及降噪后的六段声音沿用 CC BY-SA 4.0。',
+                  'Yair Haklai · Audio file of cat meowing.ogg，Wikimedia Commons。六段互动喵声依据 CC BY-SA 4.0 改编。',
                 ),
               ),
-              const SelectableText(
-                'https://commons.wikimedia.org/wiki/File:Audio_file_of_cat_meowing.ogg\nhttps://creativecommons.org/licenses/by-sa/4.0/',
-              ),
-
               Center(
                 child: Text(
                   '喵喵铃  ${book.versionName}',

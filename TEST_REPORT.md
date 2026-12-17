@@ -1,4 +1,6 @@
-# v0.5.0 测试与兼容性报告
+# v0.5.1 测试与兼容性报告
+
+以下首段记录 v0.5.0 的基线测试；v0.5.1 增量验收见文末。
 
 ## 构建与测试环境
 
@@ -43,3 +45,20 @@ Flutter 3.38.9，Dart 3.10.8，JDK 17，SDK 36，Build Tools 35.0.0，AGP 8.11.1
 - 无 KVM 的软件模拟器启动较慢，早期启动系统组件曾出现无响应提示。最终包 am start -W 报告 Status ok、COLD、TotalTime 9789 ms。引导页单次内存快照 PSS 81,195 KiB、RSS 210,068 KiB。此为软件模拟数据，不能用来推断手机启动时间、峰值内存或续航。
 - 模拟器关闭宿主音频输出。播放状态通过 MediaPlayer.isPlaying() 检验，未验证扬声器实际响度、锁屏穿透或振动强度。
 - 正常挑战与紧急停止两次独立执行。两次的 schedule、snoozeLimit、ringServiceAndMedia、stop 均为 PASS。正常流程验证答错不能通过、答对后结束，singleTask 为 PASS。紧急流程验证二次确认和停止，emergency 为 PASS。测试进程首次观察到响铃服务的时间差分别为 +1,731 ms 和 +840 ms，含每 700 ms 采样以及软件模拟开销，并非精确的底层投递延迟。
+
+
+## v0.5.1 增量验收
+
+| 项目 | 结果 |
+|---|---|
+| Flutter 静态分析 | 通过，无问题 |
+| Flutter 自动化测试 | 57 项通过 |
+| Android Release 构建 | Gradle 8.14、JDK 17，assembleRelease 成功；Lint Vital 通过 |
+| Android Lint | 全量 lintRelease 成功，5 项警告，0 错误 |
+| 音频资源检查 | APK 包含新 MP3 与 pet0 至 pet5；旧 mew0 至 mew5 资源不存在 |
+| 旧铃声编号 | -18 保持木琴铃声；-19 映射新增完整音频，跨 JSON 保存往返测试通过 |
+| 场景色 | 六套明暗主题及六张场景绘制通过测试；Android 响铃主题色数组已扩展到六套 |
+| 长期签名 | 与 v0.5.0 相同，证书 SHA-256 为 b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042 |
+| 安装包 | 66,291,172 字节；SHA-256 为 340325221ebecb519a6de8892b9b702741225b74551113df5ca7932f725afdc6 |
+
+本轮未能启动 Android 11 模拟器或连接实体手机。模拟器提示创建数据分区需要 7.37 GB 可用空间，当前工作区仅余约 2.2 GB。未实际验证设备外放、锁屏、蓝牙路由或制造商省电策略。

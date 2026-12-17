@@ -13,7 +13,7 @@ final class Player {
         .setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     // 新内置铃声使用负编号，避免占用已导入文件的编号。
     private static final int[] EXTRA={R.raw.cloud,R.raw.bamboo,R.raw.orbit,R.raw.tea,
-        R.raw.crystal,R.raw.pixel,R.raw.sunny,R.raw.signal,R.raw.mew0,R.raw.mew1,R.raw.mew2,R.raw.mew3,R.raw.mew4,R.raw.mew5,R.raw.chatcat,R.raw.muttercat,R.raw.meetingcat,R.raw.morning};
+        R.raw.crystal,R.raw.pixel,R.raw.sunny,R.raw.signal,R.raw.pet0,R.raw.pet1,R.raw.pet2,R.raw.pet3,R.raw.pet4,R.raw.pet5,R.raw.chatcat,R.raw.muttercat,R.raw.meetingcat,R.raw.morning,R.raw.laowu_neige};
     private MediaPlayer player;
     private int rampSeconds=30, previewMs=5000;
     void ramp(int seconds){rampSeconds=RiseRules.ramp(seconds);}
@@ -71,7 +71,7 @@ final class Player {
     }
     void play(int tone,boolean loop,boolean fade,boolean phones) {
         if(phones&&Build.VERSION.SDK_INT<28){silent(loop);return;}
-        previewMs=tone<=-15&&tone>=-17?24000:5000;
+        previewMs=tone==-19?31000:tone<=-15&&tone>=-17?24000:5000;
         stop();
         try {
             Uri uri = tone==2 ? RingtoneManager.getActualDefaultRingtoneUri(app,RingtoneManager.TYPE_ALARM) : null;

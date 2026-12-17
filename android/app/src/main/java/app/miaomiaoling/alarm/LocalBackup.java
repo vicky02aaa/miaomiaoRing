@@ -87,7 +87,7 @@ final class LocalBackup {
             if("gain".equals(k)){
                 if(!(opts.get(k) instanceof Integer)||!java.util.Arrays.asList(25,50,75,100).contains(opts.getInt(k)))throw new IOException();
             }else if(k.matches("cat|garden|theme")){
-                if(!(opts.get(k) instanceof Integer)||opts.getInt(k)<0||opts.getInt(k)>(k.equals("cat")?5:2))throw new IOException();
+                if(!(opts.get(k) instanceof Integer)||opts.getInt(k)<0||opts.getInt(k)>(k.equals("theme")?2:5))throw new IOException();
             }else if(!(opts.get(k) instanceof Boolean))throw new IOException();
         }
     }

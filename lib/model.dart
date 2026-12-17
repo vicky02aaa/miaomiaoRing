@@ -24,6 +24,7 @@ const tones = {
   -16: '喵语碎碎念（原创）',
   -17: '猫咪早会（原创）',
   -18: '猫步晨曲 · 木琴',
+  -19: '老吴~内个内个',
   2: '系统闹钟铃声',
 };
 const week = ['一', '二', '三', '四', '五', '六', '日'];
@@ -352,7 +353,7 @@ class Book extends ChangeNotifier {
       theme = r['theme'];
       cat = ((r['cat'] as int?) ?? 0).clamp(0, cats.length - 1);
       petSound = r['petSound'] ?? true;
-      garden = ((r['garden'] as int?) ?? 0).clamp(0, 2);
+      garden = ((r['garden'] as int?) ?? 0).clamp(0, 5);
       motion = r['motion'] ?? true;
       fade = r['fade'];
       final rows = <Alarm>[];

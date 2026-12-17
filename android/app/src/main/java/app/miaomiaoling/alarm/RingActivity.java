@@ -185,18 +185,18 @@ public class RingActivity extends Activity implements SensorEventListener {
         JSONObject a=session.alarm;
         android.content.SharedPreferences pref=new AlarmBook(this).store;
         int mode=pref.getInt("theme",0);
-        int garden=Math.min(2,Math.max(0,pref.getInt("garden",0)));
+        int garden=Math.min(5,Math.max(0,pref.getInt("garden",0)));
         actor=Math.min(POSES.length-1,Math.max(0,pref.getInt("cat",0)));
         animateCat=pref.getBoolean("motion",true)&&android.animation.ValueAnimator.areAnimatorsEnabled();
-        PEACH=new int[]{0xFFFFDFC4,0xFFBFEFDD,0xFFE6DAFF}[garden];
-        RED=new int[]{0xFFBC4528,0xFF11705E,0xFF6951A7}[garden];
+        PEACH=new int[]{0xFFFFDFC4,0xFFBFEFDD,0xFFE6DAFF,0xFFFFD2AA,0xFFDCEcff,0xFFD8D0E7}[garden];
+        RED=new int[]{0xFFBC4528,0xFF11705E,0xFF6951A7,0xFFBD4E1D,0xFF547B9C,0xFF554668}[garden];
         dark=mode==2 || (mode==0&&(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES);
         ink=dark?0xFFFFF5E9:0xFF3B2B2A;muted=dark?0xFFD5C9D2:0xFF755E57;
-        accent=dark?new int[]{0xFFFFAA87,0xFF80E2C6,0xFFC8B6FF}[garden]:RED;card=dark?0xFF393440:0xFFFFFEFA;
+        accent=dark?new int[]{0xFFFFAA87,0xFF80E2C6,0xFFC8B6FF,0xFFFFB47F,0xFFB7D9F3,0xFFD1B9ED}[garden]:RED;card=dark?0xFF393440:0xFFFFFEFA;
         getWindow().getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         LinearLayout root=col();root.setFitsSystemWindows(true);
         root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                dark?new int[]{new int[]{0xFF312C41,0xFF153932,0xFF392D56}[garden],0xFF191922}:new int[]{PEACH,0xFFFFFEFA}));
+                dark?new int[]{new int[]{0xFF312C41,0xFF153932,0xFF392D56,0xFF493128,0xFF2C3D51,0xFF25202F}[garden],0xFF191922}:new int[]{PEACH,0xFFFFFEFA}));
         LinearLayout inner=col();inner.setPadding(dp(18),dp(12),dp(18),dp(10));
         root.addView(inner,new LinearLayout.LayoutParams(Math.min(getResources().getDisplayMetrics().widthPixels,dp(520)),-1));
         ScrollView scroller=new ScrollView(this);scroller.setFillViewport(true);

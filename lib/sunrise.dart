@@ -12,9 +12,23 @@ const coats = [
   '雪团温柔，喜欢贴贴',
   '乌米机灵，喜欢捉迷藏',
 ];
-const gardens = ['蜜桃晨光', '薄荷山谷', '星糖暮色'];
-const dayColors = [Color(0xffbc4528), Color(0xff11705e), Color(0xff6951a7)];
-const nightColors = [Color(0xffffaa87), Color(0xff80e2c6), Color(0xffc8b6ff)];
+const gardens = ['蜜桃晨光', '薄荷山谷', '星糖暮色', '橘子汽水', '雪绒云境', '乌米夜航'];
+const dayColors = [
+  Color(0xffbc4528),
+  Color(0xff11705e),
+  Color(0xff6951a7),
+  Color(0xffbd4e1d),
+  Color(0xff547b9c),
+  Color(0xff554668),
+];
+const nightColors = [
+  Color(0xffffaa87),
+  Color(0xff80e2c6),
+  Color(0xffc8b6ff),
+  Color(0xffffb47f),
+  Color(0xffb7d9f3),
+  Color(0xffd1b9ed),
+];
 
 // 间歇播放，离开页面或者系统要求减少动态效果时暂停。
 class CatScene extends StatefulWidget {
@@ -319,17 +333,23 @@ class Sunrise extends CustomPainter {
         ? math.min(w / 174, h / 104)
         : math.min(w / 352, h / 168);
     if (!portrait) {
-      final sky = garden == 1
-          ? (dark
-                ? [const Color(0xff173d42), const Color(0xff32605d)]
-                : [const Color(0xffbce8d7), const Color(0xffe6f6ce)])
-          : garden == 2
-          ? (dark
-                ? [const Color(0xff302e59), const Color(0xff554687)]
-                : [const Color(0xffded4ff), const Color(0xffffdbe9)])
-          : dark
-          ? [const Color(0xff383557), const Color(0xff514361)]
-          : [const Color(0xffffdbbf), const Color(0xffffecd2)];
+      final sky = (dark
+          ? [
+              [const Color(0xff383557), const Color(0xff514361)],
+              [const Color(0xff173d42), const Color(0xff32605d)],
+              [const Color(0xff302e59), const Color(0xff554687)],
+              [const Color(0xff493128), const Color(0xff68463a)],
+              [const Color(0xff2c3d51), const Color(0xff465d73)],
+              [const Color(0xff25202f), const Color(0xff41354c)],
+            ]
+          : [
+              [const Color(0xffffdbbf), const Color(0xffffecd2)],
+              [const Color(0xffbce8d7), const Color(0xffe6f6ce)],
+              [const Color(0xffded4ff), const Color(0xffffdbe9)],
+              [const Color(0xffffd2aa), const Color(0xffffe7bd)],
+              [const Color(0xffdcecff), const Color(0xfff5edff)],
+              [const Color(0xffd8d0e7), const Color(0xffeee7f2)],
+            ])[garden];
       c.drawRect(
         area,
         Paint()
@@ -408,6 +428,9 @@ class Sunrise extends CustomPainter {
             const Color(0xff4a405f),
             const Color(0xff285253),
             const Color(0xff484077),
+            const Color(0xff68483b),
+            const Color(0xff42566c),
+            const Color(0xff40334c),
           ][garden],
         );
       star(54, 43, 7 + 3 * breath, dark ? gold : Colors.white);
@@ -459,6 +482,9 @@ class Sunrise extends CustomPainter {
           dark ? const Color(0xff675577) : const Color(0xfff8bc91),
           dark ? const Color(0xff36726b) : const Color(0xff8ecab5),
           dark ? const Color(0xff6a5997) : const Color(0xffb49fdf),
+          dark ? const Color(0xff80543e) : const Color(0xffffb17e),
+          dark ? const Color(0xff45617b) : const Color(0xffaacce8),
+          dark ? const Color(0xff554461) : const Color(0xffb4a1c8),
         ][garden],
       );
       fill(
@@ -472,6 +498,9 @@ class Sunrise extends CustomPainter {
           dark ? const Color(0xff786587) : const Color(0xffffcfa5),
           dark ? const Color(0xff529383) : const Color(0xffa9dfbd),
           dark ? const Color(0xff8776bc) : const Color(0xffd5b4ec),
+          dark ? const Color(0xff96644d) : const Color(0xffffc58f),
+          dark ? const Color(0xff5d7891) : const Color(0xffc5ddf4),
+          dark ? const Color(0xff6a5876) : const Color(0xffc7b5d8),
         ][garden],
       );
     }

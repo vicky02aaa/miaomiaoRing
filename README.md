@@ -8,7 +8,7 @@
 
 Android 8.0+　·　Flutter + Android 原生　·　无广告　·　不联网
 
-[下载 v0.5.0](https://github.com/vicky02aaa/miaomiaoRing/releases/tag/v0.5.0)　·　[第一次使用](USER_GUIDE.md)　·　[隐私政策](PRIVACY_POLICY.md)　·　[更新记录](CHANGELOG.md)
+[下载 v0.5.1](https://github.com/vicky02aaa/miaomiaoRing/releases/tag/v0.5.1)　·　[第一次使用](USER_GUIDE.md)　·　[隐私政策](PRIVACY_POLICY.md)　·　[更新记录](CHANGELOG.md)
 
 <img src="docs/v050/welcome.png" width="30%" alt="夜间首页和闹钟列表"> <img src="docs/v050/manage.png" width="30%" alt="批量管理闹钟"> <img src="docs/v050/privacy.png" width="30%" alt="隐私与数据管理">
 
@@ -26,7 +26,8 @@ Android 8.0+　·　Flutter + Android 原生　·　无广告　·　不联网
 
 | 想做什么 | 从这里开始 |
 | --- | --- |
-| 让猫咪打个招呼 | 轻点、抚摸或长按首页猫咪。六位值班员有各自的声音 |
+| 让猫咪打个招呼 | 轻点、抚摸或长按首页猫咪。六位值班员有各自的自然喵声，闹钟新增「老吴~内个内个」 |
+| 换一片清晨风景 | 在「猫咪与主题」中挑选六套场景配色，包括橘宝、雪团和乌米主题 |
 | 明早不用起那么早 | 在重复闹钟上跳过下一次。长按复制，左滑删除后可撤销 |
 | 假期一次关掉多个闹钟 | 点「我的闹钟」旁的清单图标。排序按钮可切换时刻与下次响铃顺序 |
 | 午休一会儿 | 点「添加闹钟」左侧的 Zzz，设置一次小睡 |
@@ -38,9 +39,9 @@ Android 8.0+　·　Flutter + Android 原生　·　无广告　·　不联网
 <img src="docs/cats/friend0.png" width="15%" alt="值班猫一"><img src="docs/cats/friend1.png" width="15%" alt="值班猫二"><img src="docs/cats/friend2.png" width="15%" alt="值班猫三"><img src="docs/cats/friend3.png" width="15%" alt="值班猫四"><img src="docs/cats/friend4.png" width="15%" alt="值班猫五"><img src="docs/cats/friend5.png" width="15%" alt="值班猫六">
 </div>
 
-## 从 RC.3 升级
+## 从 v0.5.0 或 RC.3 升级
 
-保留原应用，使用同签名 APK 覆盖安装。旧工作日、休息日规则继续生效，编辑时可改为按星期或指定日期。原「老吴」录音缺少明确的再分发授权，原编号现在播放原创木琴铃声「猫步晨曲」。需要个人音频时可从手机导入。
+保留原应用，使用同签名 APK 覆盖安装。旧工作日、休息日规则继续生效，编辑时可改为按星期或指定日期。v0.5.1 新增「老吴~内个内个」原音频铃声（用户已确认持有授权），它使用新编号 -19。旧编号 -18 仍播放「猫步晨曲」，六只猫的闹钟改用自然喵声。
 
 ## 给开发者
 

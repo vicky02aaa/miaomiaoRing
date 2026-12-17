@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:miaomiaoling/model.dart';
@@ -63,5 +64,17 @@ void main() {
       [2, 1, 2, false],
     );
     await t.pumpWidget(const SizedBox.shrink());
+  });
+  test('六套场景配色均可用于首页、预览和响铃主题', () {
+    expect(gardens, ['蜜桃晨光', '薄荷山谷', '星糖暮色', '橘子汽水', '雪绒云境', '乌米夜航']);
+    expect(dayColors, hasLength(6));
+    expect(nightColors, hasLength(6));
+    for (var i = 0; i < gardens.length; i++) {
+      expect(palette(false, i).colorScheme.primary, dayColors[i]);
+      expect(palette(true, i).colorScheme.primary, nightColors[i]);
+      final recorder = ui.PictureRecorder();
+      Sunrise(false, garden: i).paint(Canvas(recorder), const Size(360, 200));
+      recorder.endRecording().dispose();
+    }
   });
 }

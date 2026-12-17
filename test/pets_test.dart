@@ -55,6 +55,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('猫咪与外观'), findsOneWidget);
     expect(find.text('猫咪互动声音'), findsOneWidget);
+    expect(find.textContaining('https://'), findsNothing);
     await t.pumpWidget(const SizedBox.shrink());
   });
 }
