@@ -138,6 +138,9 @@ void main() {
     expect(find.text('00:04'), findsOneWidget);
     final day = find.byKey(const ValueKey('stat-day-6'));
     await t.ensureVisible(day);
+    await t.pumpAndSettle();
+    await Scrollable.ensureVisible(t.element(day), alignment: .5);
+    await t.pumpAndSettle();
     await t.tap(day);
     await t.pumpAndSettle();
     expect(find.text('07:30'), findsNothing);

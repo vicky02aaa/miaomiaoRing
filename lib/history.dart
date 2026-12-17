@@ -97,6 +97,15 @@ class WakeStats {
   final List<WakeRecord> records;
   WakeStats(Iterable<WakeRecord> rows) : records = List.unmodifiable(rows);
   int get total => records.length;
+  // 按星期聚合，排除尚未结束的记录。
+  List<WakeStats> get weekdays {
+    final buckets = List.generate(7, (_) => <WakeRecord>[]);
+    for (final r in records) {
+      if (resolved(r)) buckets[r.date.weekday - 1].add(r);
+    }
+    return buckets.map(WakeStats.new).toList();
+  }
+
   int get finished => records.where(resolved).length;
   int get completed => records.where((r) => r.status == 'completed').length;
   int get pending => total - finished;
@@ -219,6 +228,42 @@ class MonthlyStats extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 12),
+        if (stats.finished > 0) ...[
+          panel([
+            const Text(
+              '按星期看完成率',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            const Text('本月已完成 / 已结束 · 无记录显示横线'),
+            for (final (i, group) in stats.weekdays.indexed)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Text('周${"一二三四五六日"[i]}  '),
+                    Expanded(
+                      child: LinearProgressIndicator(
+                        value: (group.completionPercent ?? 0) / 100,
+                        color: success,
+                        minHeight: 8,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 88,
+                      child: Text(
+                        group.finished == 0
+                            ? '—'
+                            : '${group.completed}/${group.finished}  ${group.completionPercent}%',
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ]),
+          const SizedBox(height: 12),
+        ],
         panel([
           const Text(
             '月历',

@@ -36,6 +36,11 @@ Future<GlobalKey> mountScreen(
   final k = GlobalKey();
   final a = palette(dark);
   final th = a.copyWith(
+    listTileTheme: a.listTileTheme.copyWith(
+      subtitleTextStyle: a.listTileTheme.subtitleTextStyle?.copyWith(
+        fontFamily: "Noto",
+      ),
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: a.filledButtonTheme.style?.copyWith(
         textStyle: const WidgetStatePropertyAll(
