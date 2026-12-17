@@ -317,6 +317,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       ),
     );
     if (minutes == null || !mounted) return;
+    if (!await book.allowed(context) || !mounted) return;
     final alarm = napAlarm(DateTime.now(), minutes);
     final ok = await book.run('save', alarm.encode());
     if (mounted) tip(ok ? '小睡闹钟已设为 ${alarm.time}' : '未能设置小睡，请检查闹钟权限');
@@ -752,13 +753,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           ),
                         )
                       else
-                        ...(soonest
-                                ? (book.alarms.toList()..sort(
-                                    (a, b) => (a.enabled ? a.at : 1 << 60)
-                                        .compareTo(b.enabled ? b.at : 1 << 60),
-                                  ))
-                                : book.alarms)
-                            .map(tile),
+                        ...(soonest ? book.ordered : book.alarms).map(tile),
                       if (book.alarms.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 3, bottom: 12),

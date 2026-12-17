@@ -256,15 +256,29 @@ class Book extends ChangeNotifier {
   Map<int, String> sounds = {};
   String soundName(int i) => tones[i] ?? sounds[i] ?? '音频不可用';
   int invalidAlarms = 0;
-  List<Alarm> alarms = [];
-  Alarm? get next {
-    Alarm? earliest;
-    for (final a in alarms) {
-      if (a.enabled && (earliest == null || a.at < earliest.at)) earliest = a;
+  // 只有收到新快照时才重新计算下次响铃，秒级计时不重复排序。
+  List<Alarm> _alarms = const [];
+  List<Alarm>? _ordered;
+  Alarm? _next;
+  List<Alarm> get alarms => _alarms;
+  Alarm? get next => _next;
+  set alarms(List<Alarm> rows) {
+    _alarms = List.unmodifiable(rows);
+    _ordered = null;
+    _next = null;
+    for (final a in _alarms) {
+      if (a.enabled && (_next == null || a.at < _next!.at)) _next = a;
     }
-    return earliest;
   }
 
+  List<Alarm> get ordered => _ordered ??= List<Alarm>.unmodifiable(
+    _alarms.toList()..sort((a, b) {
+      final cmp = (a.enabled ? a.at : 1 << 60).compareTo(
+        b.enabled ? b.at : 1 << 60,
+      );
+      return cmp == 0 ? a.id.compareTo(b.id) : cmp;
+    }),
+  );
   Map<String, String> get issues => {
     if (!exact) 'exact': '允许闹钟和提醒',
     if (!notifications) 'notifications': '开启高优先级响铃通知',

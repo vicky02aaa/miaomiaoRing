@@ -46,7 +46,7 @@ class WakeRecord {
       cat = ((row['cat'] as int?) ?? 0).clamp(0, cats.length - 1),
       snoozes = row['snoozes'] ?? 0,
       hold = row['hold'] ?? 0;
-  DateTime get date => DateTime.parse(day);
+  late final DateTime date = DateTime.parse(day);
   String get result => switch (status) {
     'completed' => '已完成',
     'timeout' => '超时未完成',
@@ -111,7 +111,7 @@ class WakeStats {
   int get pending => total - finished;
   int get other => finished - completed;
   int get snoozes => records.fold(0, (n, r) => n + r.snoozes.clamp(0, 1000000));
-  List<WakeRecord> get measured => records
+  late final List<WakeRecord> measured = records
       .where((r) => r.status == 'completed' && r.ended > 0 && r.due > 0)
       .toList();
   int? get average => measured.isEmpty
@@ -123,7 +123,7 @@ class WakeStats {
   List<WakeRecord> forDay(int day) =>
       records.where((r) => r.date.day == day).toList();
   // 旧记录没有独立的游戏开始时间，按原定响铃时间计算整次唤醒耗时。
-  Map<String, WakeStats> get games => {
+  late final Map<String, WakeStats> games = {
     for (final kind in wakeKinds.keys)
       if (kind != 'random' && records.any((r) => r.game == kind))
         kind: WakeStats(records.where((r) => r.game == kind)),
