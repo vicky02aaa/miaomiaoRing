@@ -205,6 +205,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         (caption, 14.0, FontWeight.w600),
                         (big, 48.0, FontWeight.w800),
                         (small, 14.0, FontWeight.w500),
+                        ('轻点 · 抚摸猫咪', 12.0, FontWeight.w500),
                       ])
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 3),
@@ -664,7 +665,7 @@ class Preferences extends StatelessWidget {
                   value: book.petSound,
                   onChanged: (v) => book.run('petSound', v),
                   title: const Text('猫咪互动声音'),
-                  subtitle: const Text('轻触猫咪时播放专属喵声，使用媒体音量；不影响闹钟'),
+                  subtitle: const Text('轻点、抚摸、长按猫咪时播放专属喵声，使用媒体音量'),
                 ),
               ]),
               title('响铃与唤醒'),
@@ -744,7 +745,7 @@ class Preferences extends StatelessWidget {
               title('关于'),
               Center(
                 child: Text(
-                  '喵喵铃  0.4.3',
+                  '喵喵铃  0.4.4',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),
@@ -866,7 +867,7 @@ Future<void> openStyle(BuildContext context, Book book) async {
                                                       top: 10,
                                                     ),
                                                     child: Text(
-                                                      '轻触猫咪互动',
+                                                      '轻点 · 左右抚摸 · 长按抱抱',
                                                       style: TextStyle(
                                                         fontSize: 12,
                                                       ),

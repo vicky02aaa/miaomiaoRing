@@ -34,34 +34,132 @@ class CatScene extends StatefulWidget {
   State<CatScene> createState() => _CatSceneState();
 }
 
+// 手势只改变当前画面，不保存行为记录；不修改闹钟、系统音量或调度。
+enum _Interaction { none, tap, stroke, cuddle, idle }
+
 class _CatSceneState extends State<CatScene>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2800),
   );
-  Timer? timer;
-  bool touched = false;
-  void play(bool tap) {
-    touched = tap;
+  Timer? timer, stillTimer;
+  _Interaction action = _Interaction.none;
+  int idleIndex = 0;
+  Mood idleMood = Mood.yawn;
+  bool dragging = false, rewarded = false, foreground = true;
+  double travel = 0, offset = 0;
+
+  bool get enabled =>
+      foreground &&
+      widget.motion &&
+      !MediaQuery.disableAnimationsOf(context) &&
+      TickerMode.of(context);
+
+  void play(_Interaction next) {
+    stillTimer?.cancel();
+    setState(() => action = next);
+    if (!enabled) {
+      controller.reset();
+      stillTimer = Timer(const Duration(milliseconds: 1700), () {
+        if (mounted) setState(() => action = _Interaction.none);
+      });
+      return;
+    }
     controller.duration = Duration(
-      milliseconds: [2600, 1650, 3100, 1800, 2800, 2100][widget.cat],
+      milliseconds: next == _Interaction.cuddle
+          ? 3000
+          : [2600, 1650, 3100, 1800, 2800, 2100][widget.cat],
     );
     controller.forward(from: 0);
   }
 
-  bool get enabled =>
-      widget.motion &&
-      !MediaQuery.disableAnimationsOf(context) &&
-      TickerMode.of(context);
+  void tap() {
+    if (!foreground || !TickerMode.of(context)) return;
+    play(_Interaction.tap);
+    widget.onPet?.call();
+  }
+
+  void cuddle() {
+    if (!foreground || !TickerMode.of(context)) return;
+    play(_Interaction.cuddle);
+    widget.onPet?.call();
+  }
+
+  void beginStroke(DragStartDetails _) {
+    stillTimer?.cancel();
+    controller.stop();
+    setState(() {
+      dragging = true;
+      rewarded = false;
+      travel = 0;
+      offset = 0;
+      action = _Interaction.stroke;
+    });
+  }
+
+  void stroke(DragUpdateDetails d) {
+    if (!dragging) return;
+    final dx = d.primaryDelta ?? 0;
+    setState(() {
+      travel += dx.abs();
+      offset = (offset + dx * .07).clamp(-5.0, 5.0);
+    });
+    // 一次连续抚摸最多一声，手指来回移动不会反复播放。
+    if (!rewarded && travel >= 24) {
+      rewarded = true;
+      widget.onPet?.call();
+    }
+  }
+
+  void endStroke({bool cancelled = false}) {
+    if (!dragging) return;
+    final enjoyed = rewarded && !cancelled;
+    setState(() {
+      dragging = false;
+      offset = 0;
+      travel = 0;
+      rewarded = false;
+    });
+    if (enjoyed) {
+      play(_Interaction.stroke);
+    } else {
+      controller.reset();
+      setState(() => action = _Interaction.none);
+    }
+  }
+
   void sync() {
     timer?.cancel();
-    if (!enabled) {
-      controller.reset();
-      return;
-    }
+    stillTimer?.cancel();
+    dragging = false;
+    offset = 0;
+    action = _Interaction.none;
+    controller.reset();
+    if (!enabled) return;
     timer = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (!controller.isAnimating) play(false);
+      if (!controller.isAnimating && !dragging && TickerMode.of(context)) {
+        idleMood = [Mood.yawn, Mood.curious, Mood.stretch][idleIndex++ % 3];
+        play(_Interaction.idle);
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final state = WidgetsBinding.instance.lifecycleState;
+    foreground = state == null || state == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final active = state == AppLifecycleState.resumed;
+    if (foreground == active) return;
+    setState(() {
+      foreground = active;
+      sync();
     });
   }
 
@@ -74,29 +172,54 @@ class _CatSceneState extends State<CatScene>
   @override
   void didUpdateWidget(CatScene old) {
     super.didUpdateWidget(old);
-    if (old.motion != widget.motion) sync();
-    if (old.cat != widget.cat && enabled) play(false);
+    if (old.motion != widget.motion || old.cat != widget.cat) {
+      sync();
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     timer?.cancel();
+    stillTimer?.cancel();
     controller.dispose();
     super.dispose();
+  }
+
+  Mood get expression {
+    if (dragging) return rewarded ? Mood.love : Mood.pet;
+    if (!enabled) {
+      return switch (action) {
+        _Interaction.tap => Mood.cheer,
+        _Interaction.stroke => Mood.love,
+        _Interaction.cuddle => Mood.cuddle,
+        _ => Mood.idle,
+      };
+    }
+    final p = controller.value;
+    if (p == 0 || p == 1) return Mood.sleep;
+    return switch (action) {
+      _Interaction.tap =>
+        p < .35
+            ? Mood.wake
+            : p < .83
+            ? Mood.cheer
+            : Mood.idle,
+      _Interaction.stroke => p < .85 ? Mood.love : Mood.idle,
+      _Interaction.cuddle => p < .9 ? Mood.cuddle : Mood.idle,
+      _Interaction.idle => p > .12 && p < .85 ? idleMood : Mood.idle,
+      _ => Mood.idle,
+    };
   }
 
   @override
   Widget build(BuildContext context) => Semantics(
     label: cats[widget.cat],
-    button: enabled || widget.onPet != null,
+    hint: '轻点叫一声，左右抚摸或长按抱抱',
+    button: true,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: enabled || widget.onPet != null
-          ? () {
-              if (enabled) play(true);
-              widget.onPet?.call();
-            }
-          : null,
+      onTap: tap,
       child: RepaintBoundary(
         child: AnimatedBuilder(
           animation: controller,
@@ -106,16 +229,46 @@ class _CatSceneState extends State<CatScene>
               widget.dark,
               cat: widget.cat,
               garden: widget.garden,
-              phase: controller.value,
-              mood: !enabled
-                  ? Mood.idle
-                  : controller.value == 0 || controller.value == 1
-                  ? Mood.sleep
-                  : touched && controller.value > .35 && controller.value < .83
-                  ? Mood.cheer
-                  : Mood.idle,
+              phase: dragging ? (enabled ? .5 : 0) : controller.value,
+              mood: expression,
+              petOffset: enabled ? offset : 0,
             ),
-            child: child,
+            child: Stack(
+              children: [
+                child!,
+                // 只在猫咪所在的右半区捕捉横向滑动。竖向手势仍用于列表滚动。
+                Positioned.fill(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final scale = math.min(
+                        constraints.maxWidth / 352,
+                        constraints.maxHeight / 168,
+                      );
+                      return Stack(
+                        children: [
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            width: 174 * scale,
+                            height: 133 * scale,
+                            child: GestureDetector(
+                              key: const ValueKey('cat-petting-zone'),
+                              behavior: HitTestBehavior.opaque,
+                              onHorizontalDragStart: beginStroke,
+                              onHorizontalDragUpdate: stroke,
+                              onHorizontalDragEnd: (_) => endStroke(),
+                              onHorizontalDragCancel: () =>
+                                  endStroke(cancelled: true),
+                              onLongPress: cuddle,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -123,13 +276,25 @@ class _CatSceneState extends State<CatScene>
   );
 }
 
-// 将天空、卷尾和三花猫分层绘制，让不同屏幕上的猫保持相同比例。
-enum Mood { idle, sleep, wake, cheer, pout }
+// 原创角色的表情由同一个矢量画师绘制，锁屏旧表情保持兼容。
+enum Mood {
+  idle,
+  sleep,
+  wake,
+  cheer,
+  pout,
+  pet,
+  love,
+  cuddle,
+  curious,
+  yawn,
+  stretch,
+}
 
 class Sunrise extends CustomPainter {
   final bool dark;
   final int cat, garden;
-  final double phase;
+  final double phase, petOffset;
   final bool portrait;
   final Mood mood;
   const Sunrise(
@@ -137,6 +302,7 @@ class Sunrise extends CustomPainter {
     this.cat = 0,
     this.garden = 0,
     this.phase = 0,
+    this.petOffset = 0,
     this.portrait = false,
     this.mood = Mood.idle,
   });
@@ -313,6 +479,7 @@ class Sunrise extends CustomPainter {
       c.translate(w - 170 * s, h - 173 * s);
     }
     c.scale(s);
+    c.translate(petOffset, 0);
     final ink = cat == 5
             ? const Color(0xff251d30)
             : cat == 0
@@ -355,12 +522,15 @@ class Sunrise extends CustomPainter {
     }
 
     c.save();
-    if (mood == Mood.cheer || mood == Mood.wake) {
+    if (mood == Mood.cheer || mood == Mood.wake || mood == Mood.stretch) {
       c.translate(0, -[3.0, 7.0, 4.0, 8.0, 2.0, 5.0][cat] * breath);
       if (cat == 1) c.translate(3 * sweep, 0);
     }
     c.translate(0, 149);
-    c.scale(1, 1 + .05 * breath);
+    c.scale(
+      mood == Mood.stretch ? 1 + .07 * breath : 1.0,
+      1 + (mood == Mood.stretch ? .16 : .05) * breath,
+    );
     c.translate(0, -149);
     shape(
       Path()
@@ -383,7 +553,7 @@ class Sunrise extends CustomPainter {
     c.restore();
     c.save();
     c.translate(103, 140);
-    c.rotate(.17 * sweep);
+    c.rotate((mood == Mood.love || mood == Mood.cuddle ? .30 : .17) * sweep);
     c.translate(-103, -140);
     shape(
       Path()
@@ -404,6 +574,11 @@ class Sunrise extends CustomPainter {
     );
     c.restore();
     c.translate(0, -4 * breath);
+    if (mood == Mood.curious) {
+      c.translate(67, 112);
+      c.rotate(-.06 * breath);
+      c.translate(-67, -112);
+    }
     final head = Path()
       ..moveTo(26, 98)
       ..lineTo(25, 72)
@@ -499,7 +674,7 @@ class Sunrise extends CustomPainter {
           ..close(),
         const Color(0xffffb09d),
       );
-      if (mood == Mood.cheer) {
+      if (mood == Mood.cheer || mood == Mood.love || mood == Mood.cuddle) {
         line(
           Path()
             ..moveTo(38, 114)
@@ -507,7 +682,7 @@ class Sunrise extends CustomPainter {
           ink,
           3.6,
         );
-        star(17, 96, 5, const Color(0xffffb437));
+        if (mood == Mood.cheer) star(17, 96, 5, const Color(0xffffb437));
       } else if (mood == Mood.pout) {
         line(
           Path()
@@ -517,6 +692,9 @@ class Sunrise extends CustomPainter {
           3.6,
         );
         oval(46, 114, 3, 4, ink);
+      } else if (mood == Mood.curious) {
+        oval(45, 111, 6.5, 8.3, ink);
+        oval(43, 108, 2.7, 2.7, Colors.white);
       } else if (mood == Mood.wake ||
           (mood == Mood.idle &&
               phase > .15 &&
@@ -532,7 +710,13 @@ class Sunrise extends CustomPainter {
           ink,
           3.4,
         );
-      oval(36, 122, 7, 3.7, const Color(0xffffbeaa));
+      oval(
+        36,
+        122,
+        mood == Mood.cuddle ? 10 : 7,
+        mood == Mood.cuddle ? 5 : 3.7,
+        const Color(0xffffbeaa),
+      );
       line(
         Path()
           ..moveTo(25, 118)
@@ -592,6 +776,9 @@ class Sunrise extends CustomPainter {
         ink,
         2.8,
       );
+    } else if (mood == Mood.yawn) {
+      oval(67, 126, 8, 7 + 4 * breath, ink);
+      oval(67, 130, 4, 3, const Color(0xffff998e));
     } else if (mood == Mood.wake || mood == Mood.cheer) {
       oval(67, 126, 5, mood == Mood.cheer ? 5 : 3 + 3 * breath, ink);
       oval(67, 128, 3, 1.8, const Color(0xffff998e));
@@ -604,6 +791,34 @@ class Sunrise extends CustomPainter {
         ink,
         2.3,
       );
+    if (mood == Mood.pet || mood == Mood.love || mood == Mood.cuddle) {
+      void heart(double x, double y, double r) {
+        fill(
+          Path()
+            ..moveTo(x, y + r * .8)
+            ..cubicTo(
+              x - r * 2,
+              y - r * .3,
+              x - r,
+              y - r * 1.35,
+              x,
+              y - r * .45,
+            )
+            ..cubicTo(x + r, y - r * 1.35, x + r * 2, y - r * .3, x, y + r * .8)
+            ..close(),
+          const Color(0xffe96c88),
+        );
+      }
+
+      heart(128, 67 - 6 * breath, mood == Mood.pet ? 5 : 8);
+      if (mood != Mood.pet) heart(151, 86 - 4 * breath, 5.5);
+      if (mood == Mood.cuddle) heart(105, 53, 6);
+    } else if (mood == Mood.curious) {
+      star(130, 67, 8, const Color(0xffffbe5b));
+    } else if (mood == Mood.yawn) {
+      oval(130, 75, 3 + 2 * breath, 3 + 2 * breath, const Color(0xffbadbec));
+      oval(142, 66, 2, 2, const Color(0xffbadbec));
+    }
     c.restore();
   }
 
@@ -614,5 +829,6 @@ class Sunrise extends CustomPainter {
       garden != oldDelegate.garden ||
       phase != oldDelegate.phase ||
       mood != oldDelegate.mood ||
-      portrait != oldDelegate.portrait;
+      portrait != oldDelegate.portrait ||
+      petOffset != oldDelegate.petOffset;
 }

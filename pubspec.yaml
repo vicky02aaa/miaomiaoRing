@@ -1,7 +1,7 @@
 name: miaomiaoling
 description: 喵喵铃 · 离线手机闹钟
 publish_to: 'none'
-version: 0.4.3+13
+version: 0.4.4+14
 environment:
   sdk: ">=3.10.0 <4.0.0"
 dependencies:
