@@ -1,0 +1,26 @@
+name: Publish verified recovery revision
+on:
+  push:
+    branches: [publish-recovery-046]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify archives and fast-forward main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '07ac3689d9dbd6c6f0a8096234834eb367e12356e4a398b36594162cbfaea77e  recovery046.bundle' | sha256sum -c
+          echo '9916f72f2d53cec459ecedba3e564546efa23fd432712721ebd2ae2ca7393cbb  miaomiaoRing-v0.4.6-source.zip' | sha256sum -c
+          git fetch ./recovery046.bundle refs/heads/main:refs/heads/recovery-verified refs/tags/v0.4.6:refs/tags/v0.4.6
+          test "$(git rev-parse recovery-verified)" = b6f8f02a4100c539eef5a5c29293d855910379c8
+          test "$(git rev-list -1 v0.4.6)" = "$(git rev-parse recovery-verified)"
+          git merge-base --is-ancestor origin/main recovery-verified
+          git push --atomic origin refs/heads/recovery-verified:refs/heads/main refs/tags/v0.4.6
+          gh release create v0.4.6 --verify-tag --draft --title '喵喵铃 v0.4.6 · 后台恢复与响铃诊断' --notes '构建号 17，沿用长期签名。修复连续恢复延长补响窗口的问题，支持重新打开应用时恢复有效响铃、全屏权限不足时通过通知进入。新增分品牌后台设置建议和最近 30 条可清除的本地诊断记录。无联网权限。29 项 Flutter 测试及 Java 逻辑测试通过。未进行真机覆盖、锁屏、重启和整夜待机验证，请先锁屏试响。' miaomiaoRing-v0.4.6-source.zip
