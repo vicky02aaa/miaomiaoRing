@@ -231,6 +231,7 @@ void tip(String text) {
 // 原生层持有唯一的闹钟记录，界面只显示系统编排成功后的结果。
 class Book extends ChangeNotifier {
   static const bridge = MethodChannel('meow/alarms');
+  Set<int> stars = {};
   int theme = 0, test = 0, cat = 0, garden = 0;
   bool motion = true, petSound = true;
   bool battery = true,
@@ -309,6 +310,11 @@ class Book extends ChangeNotifier {
       audible = r['audible'];
       test = r['test'];
       ringing = r['ringing'];
+      stars = ((r['stars'] as String?) ?? '')
+          .split(',')
+          .map(int.tryParse)
+          .whereType<int>()
+          .toSet();
       theme = r['theme'];
       cat = ((r['cat'] as int?) ?? 0).clamp(0, cats.length - 1);
       petSound = r['petSound'] ?? true;

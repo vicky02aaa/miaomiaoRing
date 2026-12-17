@@ -68,7 +68,7 @@ public final class MainActivity extends FlutterActivity {
             .put("alarms",list).put("sounds",Sounds.list(book)).put("test",test)
             .put("cat",book.store.getInt("cat",0)).put("garden",book.store.getInt("garden",0))
             .put("petSound",book.store.getBoolean("petSound",true))
-            .put("motion",book.store.getBoolean("motion",true)).put("fade",book.store.getBoolean("fade",false)).put("theme",book.store.getInt("theme",0))
+            .put("stars",book.store.getString("stars","")).put("motion",book.store.getBoolean("motion",true)).put("fade",book.store.getBoolean("fade",false)).put("theme",book.store.getInt("theme",0))
             .put("exact",book.exact()).put("notifications",nm.areNotificationsEnabled() &&
                 ch!=null && ch.getImportance()>=NotificationManager.IMPORTANCE_HIGH)
             .put("full",Build.VERSION.SDK_INT<34 || nm.canUseFullScreenIntent())
@@ -149,6 +149,7 @@ public final class MainActivity extends FlutterActivity {
                         .putInt("garden",call.<Integer>argument("garden"))
                         .putInt("theme",call.<Integer>argument("theme"))
                         .putBoolean("motion",call.<Boolean>argument("motion")).apply();break;
+                case "stars": book.store.edit().putString("stars",(String)call.arguments).apply();break;
                 case "theme": book.store.edit().putInt("theme",(int)call.arguments).apply();break;
                 case "fade": book.store.edit().putBoolean("fade",(boolean)call.arguments).apply();break;
                 case "ring": if(RingService.live!=null) startActivity(new Intent(this,RingActivity.class));break;

@@ -249,110 +249,163 @@ class _EditorState extends State<Editor> {
 
   Future<void> selectTone() async {
     final book = widget.book;
+    String query = '';
+    int filter = 0;
     final selected = await showModalBottomSheet<int>(
       context: context,
       isScrollControlled: true,
-      builder: (c) => SafeArea(
-        child: FractionallySizedBox(
-          heightFactor: .78,
-          child: ListenableBuilder(
-            listenable: book,
-            builder: (context, _) => ListView(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              children: [
-                Center(
-                  child: Text('选择铃声', style: Theme.of(c).textTheme.titleLarge),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.audio_file_outlined),
-                  title: const Text('导入本地音频'),
-                  subtitle: const Text('复制到应用内 · 单个文件最多 50 MB'),
-                  onTap: () async {
-                    try {
-                      final id = await Book.bridge.invokeMethod<int>(
-                        'importSound',
+      builder: (c) => StatefulBuilder(
+        builder: (c, refresh) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
+          child: SafeArea(
+            child: FractionallySizedBox(
+              heightFactor: .78,
+              child: ListenableBuilder(
+                listenable: book,
+                builder: (context, _) {
+                  final ids =
+                      [
+                        ...book.sounds.keys.toList().reversed,
+                        ...tones.keys,
+                      ].where(
+                        (id) =>
+                            book.soundName(id).toLowerCase().contains(query) &&
+                            (filter == 0 ||
+                                filter == 1 && book.stars.contains(id) ||
+                                filter == 2 && tones.containsKey(id) ||
+                                filter == 3 && book.sounds.containsKey(id)),
                       );
-                      if (id == null) return;
-                      await book.run('state');
-                      if (c.mounted) Navigator.pop(c, id);
-                    } on PlatformException catch (e) {
-                      tip(e.message ?? '导入失败');
-                    }
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.video_file_outlined),
-                  title: const Text('从本地视频提取铃声'),
-                  subtitle: const Text('AAC 音轨 · 50 MB 以内 · 只保留音频'),
-                  onTap: () async {
-                    try {
-                      final id = await Book.bridge.invokeMethod<int>(
-                        'importVideo',
-                      );
-                      if (id == null) return;
-                      await book.run('state');
-                      if (c.mounted) Navigator.pop(c, id);
-                    } on PlatformException catch (e) {
-                      tip(e.message ?? '无法提取音轨');
-                    }
-                  },
-                ),
-                const Divider(),
-                for (final i in [
-                  ...book.sounds.keys.toList().reversed,
-                  ...tones.keys,
-                ])
-                  ListTile(
-                    leading: IconButton(
-                      tooltip: '试听${book.soundName(i)}',
-                      onPressed: () => book.run(
-                        'preview',
-                        jsonEncode({'tone': i, 'phones': phones}),
+                  return ListView(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    children: [
+                      Center(
+                        child: Text(
+                          '选择铃声',
+                          style: Theme.of(c).textTheme.titleLarge,
+                        ),
                       ),
-                      icon: const Icon(Icons.play_circle_outline_rounded),
-                    ),
-                    title: Text(
-                      book.soundName(i),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    selected: i == tone,
-                    trailing: i == tone
-                        ? const Icon(Icons.check_rounded)
-                        : i < 3
-                        ? null
-                        : IconButton(
-                            tooltip: '删除导入的副本',
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () async {
-                              final yes = await showDialog<bool>(
-                                context: c,
-                                builder: (d) => AlertDialog(
-                                  title: const Text('删除音频副本？'),
-                                  content: const Text(
-                                    '原文件不受影响。正在使用的铃声需要先更换并保存。',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(d),
-                                      child: const Text('取消'),
-                                    ),
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(d, true),
-                                      child: const Text('删除'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                              if (yes == true && c.mounted) {
-                                Navigator.pop(c);
-                                await book.run('removeSound', i);
-                              }
-                            },
+                      ListTile(
+                        leading: const Icon(Icons.audio_file_outlined),
+                        title: const Text('导入本地音频'),
+                        subtitle: const Text('复制到应用内 · 单个文件最多 50 MB'),
+                        onTap: () async {
+                          try {
+                            final id = await Book.bridge.invokeMethod<int>(
+                              'importSound',
+                            );
+                            if (id == null) return;
+                            await book.run('state');
+                            if (c.mounted) Navigator.pop(c, id);
+                          } on PlatformException catch (e) {
+                            tip(e.message ?? '导入失败');
+                          }
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.video_file_outlined),
+                        title: const Text('从本地视频提取铃声'),
+                        subtitle: const Text('AAC 音轨 · 50 MB 以内 · 只保留音频'),
+                        onTap: () async {
+                          try {
+                            final id = await Book.bridge.invokeMethod<int>(
+                              'importVideo',
+                            );
+                            if (id == null) return;
+                            await book.run('state');
+                            if (c.mounted) Navigator.pop(c, id);
+                          } on PlatformException catch (e) {
+                            tip(e.message ?? '无法提取音轨');
+                          }
+                        },
+                      ),
+                      const Divider(),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: TextField(
+                          decoration: const InputDecoration(
+                            prefixIcon: Icon(Icons.search),
+                            hintText: '搜索铃声',
                           ),
-                    onTap: () => Navigator.pop(c, i),
-                  ),
-              ],
+                          onChanged: (s) =>
+                              refresh(() => query = s.trim().toLowerCase()),
+                        ),
+                      ),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        children: [
+                          for (int n = 0; n < 4; n++)
+                            ChoiceChip(
+                              label: Text(const ['全部', '收藏', '内置', '导入'][n]),
+                              selected: filter == n,
+                              onSelected: (_) => refresh(() => filter = n),
+                            ),
+                        ],
+                      ),
+                      if (ids.isEmpty) const ListTile(title: Text('没有匹配的铃声')),
+                      for (final i in ids)
+                        ListTile(
+                          leading: IconButton(
+                            tooltip: '试听${book.soundName(i)}',
+                            onPressed: () => book.run(
+                              'preview',
+                              jsonEncode({'tone': i, 'phones': phones}),
+                            ),
+                            icon: const Icon(Icons.play_circle_outline_rounded),
+                          ),
+                          title: Text(
+                            book.soundName(i),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            book.stars.contains(i) ? '★ 已收藏 · 长按取消' : '长按收藏',
+                          ),
+                          onLongPress: () {
+                            final stars = {...book.stars};
+                            if (!stars.add(i)) stars.remove(i);
+                            book.run('stars', stars.join(','));
+                          },
+                          selected: i == tone,
+                          trailing: i == tone
+                              ? const Icon(Icons.check_rounded)
+                              : i < 3
+                              ? null
+                              : IconButton(
+                                  tooltip: '删除导入的副本',
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () async {
+                                    final yes = await showDialog<bool>(
+                                      context: c,
+                                      builder: (d) => AlertDialog(
+                                        title: const Text('删除音频副本？'),
+                                        content: const Text(
+                                          '原文件不受影响。正在使用的铃声需要先更换并保存。',
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(d),
+                                            child: const Text('取消'),
+                                          ),
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(d, true),
+                                            child: const Text('删除'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (yes == true && c.mounted) {
+                                      Navigator.pop(c);
+                                      await book.run('removeSound', i);
+                                    }
+                                  },
+                                ),
+                          onTap: () => Navigator.pop(c, i),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
