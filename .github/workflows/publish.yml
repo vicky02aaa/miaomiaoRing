@@ -1,0 +1,28 @@
+name: Publish local pets revision
+on:
+  push:
+    branches: [publish-pets-043]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify archive and preserve original commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '2fce7eda270152304596e3de579aefe3f2906cc75920659e1db0eb3506b74cd1  pets-043.bundle' | sha256sum -c
+          echo '9853a740f3ec52b016d2b227d780430389f2925a343dbc410a01b006dc9d87cf  miaomiaoRing-v0.4.3-source.zip' | sha256sum -c
+          git fetch ./pets-043.bundle refs/heads/main:refs/heads/pets-verified refs/tags/v0.4.3:refs/tags/v0.4.3
+          test "$(git rev-parse pets-verified)" = 3635a18465a556cd033ea01267013b2510d211b2
+          git merge-base --is-ancestor origin/main pets-verified
+          unzip -q miaomiaoRing-v0.4.3-source.zip -d /tmp/release43
+          git clone /tmp/release43/Miaomiaoling/history.bundle /tmp/verify43
+          test "$(git -C /tmp/verify43 rev-parse HEAD)" = 3635a18465a556cd033ea01267013b2510d211b2
+          git push --atomic origin refs/heads/pets-verified:refs/heads/main refs/tags/v0.4.3
+          gh release create v0.4.3 --verify-tag --draft --title '喵喵铃 v0.4.3 · 本地伙伴' --notes '固定名称喵喵铃，新增橘宝、雪团、乌米及独立的点击喵声，设置分类，16 段内置铃声，无联网权限，禁用应用数据备份。与 v0.4.2 相同包名和长期证书；17 项 Flutter 测试通过，真机覆盖安装及后台唤醒待验证。' miaomiaoRing-v0.4.3-source.zip
