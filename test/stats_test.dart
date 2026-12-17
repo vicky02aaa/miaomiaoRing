@@ -24,6 +24,30 @@ WakeRecord record(
 });
 
 void main() {
+  test('按实际小游戏分组，排除普通关闭和未完成耗时', () {
+    final stats = WakeStats([
+      WakeRecord({
+        'game': 'math',
+        'status': 'completed',
+        'due': 1000,
+        'ended': 6000,
+        'elapsed': 5000,
+      }),
+      WakeRecord({
+        'game': 'math',
+        'status': 'timeout',
+        'due': 1000,
+        'ended': 9000,
+        'elapsed': 8000,
+      }),
+      WakeRecord({'game': 'fish', 'status': 'emergency'}),
+      record('completed', 2),
+    ]);
+    expect(stats.games.keys, ['math', 'fish']);
+    expect(stats.games['math']!.completed, 1);
+    expect(stats.games['math']!.average, 5000);
+    expect(stats.games['fish']!.average, isNull);
+  });
   test('完成率排除待确认，耗时仅统计实际结束的成功记录', () {
     final s = WakeStats([
       record('completed', 1, elapsed: 4000),
@@ -119,6 +143,12 @@ void main() {
     expect(find.text('07:30'), findsNothing);
     expect(find.text('08:00'), findsOneWidget);
     await t.tap(find.text('全部结果'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('超时未完成').last);
+    await t.pumpAndSettle();
+    expect(find.text('09:00'), findsNothing);
+    expect(find.text('08:00'), findsOneWidget);
+    await t.tap(find.byType(DropdownButton<HistoryFilter>));
     await t.pumpAndSettle();
     await t.tap(find.text('待确认').last);
     await t.pumpAndSettle();

@@ -58,7 +58,7 @@ int monthWeek(DateTime d) =>
 String monthKey(DateTime d) => '${d.year}-${two(d.month)}';
 
 // 统计只基于已有闹钟事件，不推断实际睡眠或起床行为。
-enum HistoryFilter { all, completed, other, pending }
+enum HistoryFilter { all, completed, other, pending, emergency, timeout }
 
 bool resolved(WakeRecord r) => const {
   'completed',
@@ -88,6 +88,12 @@ class WakeStats {
       finished == 0 ? null : (100 * completed / finished).round();
   List<WakeRecord> forDay(int day) =>
       records.where((r) => r.date.day == day).toList();
+  // 旧记录没有独立的游戏开始时间，按原定响铃时间计算整次唤醒耗时。
+  Map<String, WakeStats> get games => {
+    for (final kind in wakeKinds.keys)
+      if (kind != 'random' && records.any((r) => r.game == kind))
+        kind: WakeStats(records.where((r) => r.game == kind)),
+  };
   WakeStats forWeek(int week) =>
       WakeStats(records.where((r) => monthWeek(r.date) == week));
 }
@@ -109,6 +115,7 @@ class MonthlyStats extends StatelessWidget {
     final otherFill = dark ? const Color(0xff633c43) : const Color(0xffffdcd9);
     final days = DateTime(month.year, month.month + 1, 0).day;
     final offset = DateTime(month.year, month.month, 1).weekday - 1;
+    final games = stats.games;
     final weeks = monthWeek(DateTime(month.year, month.month, days));
     Widget panel(List<Widget> children) => Container(
       padding: const EdgeInsets.all(16),
@@ -273,6 +280,28 @@ class MonthlyStats extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 12),
+        if (games.isNotEmpty) ...[
+          panel([
+            const Text(
+              '小游戏唤醒',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+            ),
+            for (final item in games.entries)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(wakeKinds[item.key]!.$2),
+                title: Text(wakeKinds[item.key]!.$1),
+                subtitle: Text(
+                  '完成 ${item.value.completed} 次 · 平均耗时 ${item.value.average == null ? '—' : formatElapsed(item.value.average!)}',
+                ),
+              ),
+            Text(
+              '从原定响铃到完成，含贪睡时间。仅统计已完成记录的耗时。',
+              style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
+            ),
+          ]),
+          const SizedBox(height: 12),
+        ],
         panel([
           const Text(
             '每周完成情况',
@@ -601,6 +630,8 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
                 HistoryFilter.all => true,
                 HistoryFilter.completed => r.status == 'completed',
                 HistoryFilter.other => resolved(r) && r.status != 'completed',
+                HistoryFilter.emergency => r.status == 'emergency',
+                HistoryFilter.timeout => r.status == 'timeout',
                 HistoryFilter.pending => !resolved(r),
               },
         )
@@ -779,6 +810,8 @@ class _HistoryPageState extends State<HistoryPage> with WidgetsBindingObserver {
                                     (HistoryFilter.completed, '已完成'),
                                     (HistoryFilter.other, '其他结束'),
                                     (HistoryFilter.pending, '待确认'),
+                                    (HistoryFilter.emergency, '紧急停止'),
+                                    (HistoryFilter.timeout, '超时未完成'),
                                   ])
                                     DropdownMenuItem(
                                       value: item.$1,
