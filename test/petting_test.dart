@@ -138,4 +138,14 @@ void main() {
     expect(painter(t).mood, Mood.sleep);
     await t.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('单次快速横划也能触发抚摸，无需来回移动', (t) async {
+    int calls = 0;
+    await t.pumpWidget(scene(() => calls++));
+    final g = await t.startGesture(t.getCenter(zone));
+    await g.moveBy(const Offset(48, 0));
+    await g.up();
+    await t.pump();
+    expect(calls, 1);
+    await t.pumpWidget(const SizedBox.shrink());
+  });
 }

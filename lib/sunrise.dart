@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 
 const cats = ['团子', '薄荷', '星豆', '橘宝', '雪团', '乌米'];
@@ -253,6 +254,8 @@ class _CatSceneState extends State<CatScene>
                             height: 133 * scale,
                             child: GestureDetector(
                               key: const ValueKey('cat-petting-zone'),
+                              // 从按下位置累计距离，避免漏掉快速横划的首段位移。
+                              dragStartBehavior: DragStartBehavior.down,
                               behavior: HitTestBehavior.opaque,
                               onHorizontalDragStart: beginStroke,
                               onHorizontalDragUpdate: stroke,
