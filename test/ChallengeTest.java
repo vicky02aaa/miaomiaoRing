@@ -15,8 +15,14 @@ public final class ChallengeTest {
             check(game.level==i%3,"随机难度");
             check(game.total==new Challenge(game.kind,i%3,random).total,"随机任务规则");
         }
-        check(pool.equals(new HashSet<>(Arrays.asList("dial","fish","math","shake","memory"))),"随机池");
+        check(pool.equals(new HashSet<>(Arrays.asList("extreme","dial","fish","math","shake","memory"))),"随机池");
         System.out.println("1000 random selections passed");
+        for(int l=0;l<3;l++){
+            Challenge c=new Challenge("extreme",l,random);
+            check(!c.press(-1) && c.count==0,"错误不计数");
+            for(int i=0;i<l+2;i++){int[] a=c.options.clone();Arrays.sort(a);check(a[0]<a[1]&&a[1]<a[2]&&a[2]<a[3]&&c.press(a[i%2==0?3:0]),"交替比较");}
+            check(c.done(),"比较完成");
+        }
         for(int level=0;level<3;level++) {
             for(int i=0;i<120;i++) {
                 Challenge math=new Challenge("math",level,random);

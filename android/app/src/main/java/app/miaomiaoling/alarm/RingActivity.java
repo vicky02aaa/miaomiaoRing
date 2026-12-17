@@ -310,6 +310,7 @@ public class RingActivity extends Activity implements SensorEventListener {
     private void buildChallenge(LinearLayout holder,Challenge ch){
         String title,desc;
         switch(ch.kind){
+            case "extreme":title="大小切换";desc="注意每轮目标变化";break;
             case "math":title="算一算";desc="选出正确的答案";break;
             case "memory":title="记住猫爪";desc="记住亮起的顺序";break;
             case "fish":title="抓住小鱼";desc="每次点中小鱼，它会换一个位置";break;
@@ -321,8 +322,8 @@ public class RingActivity extends Activity implements SensorEventListener {
         hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         add(holder,hint,7);
         counter=text(status(ch),14,accent,true);
-        if(ch.kind.equals("math")){
-            add(holder,text(ch.question+" = ?",33,ink,true),18);
+        if((ch.kind.equals("math")||ch.kind.equals("extreme"))){
+            add(holder,text(ch.question+(ch.kind.equals("math")?" = ?":""),33,ink,true),18);
             grid(holder,2,ch);
         }else if(ch.kind.equals("memory")||ch.kind.equals("fish")){
             grid(holder,ch.kind.equals("fish")?3:2,ch);
@@ -361,7 +362,7 @@ public class RingActivity extends Activity implements SensorEventListener {
             LinearLayout row=new LinearLayout(this);
             for(int col=0;col<n;col++){
                 int i=r*n+col;
-                final int value=ch.kind.equals("math")?ch.options[i]:i;
+                final int value=(ch.kind.equals("math")||ch.kind.equals("extreme"))?ch.options[i]:i;
                 String name=fish?(i==ch.fish?"🐟":"🐾"):memory?String.valueOf(i+1):String.valueOf(value);
                 TextView cell=cells[i]=action(name,card,ink,v->{
                     if(!current() || showing || ch!=session.active || !resumed)return;

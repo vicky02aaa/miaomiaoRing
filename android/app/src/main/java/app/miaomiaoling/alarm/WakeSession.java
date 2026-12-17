@@ -33,7 +33,7 @@ final class WakeSession {
         JSONObject t=config();
         String kind=t==null?"math":t.optString("kind","math");
         if(kind.equals("code")||kind.equals("photo"))kind="dial";
-        if(!kind.matches("math|memory|shake|fish|dial|random"))kind="math";
+        if(!kind.matches("math|memory|shake|fish|extreme|dial|random"))kind="math";
         randomized="random".equals(kind);
         active=new Challenge(kind,t==null?0:t.optInt("level"),random);
         played=active.kind;

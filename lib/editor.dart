@@ -615,7 +615,7 @@ class _EditorState extends State<Editor> {
                     ),
                     subtitle: Text(
                       tasks.isEmpty
-                          ? (hold > 0 ? '长按 $hold 秒确认' : '普通关闭 · 五款小游戏或随机')
+                          ? (hold > 0 ? '长按 $hold 秒确认' : '普通关闭 · 六款小游戏或随机')
                           : taskSummary(tasks),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

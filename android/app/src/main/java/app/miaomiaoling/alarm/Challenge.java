@@ -4,7 +4,7 @@ import java.util.*;
 
 // 每一关的进度独立于屏幕生命周期，便于锁屏和前后台切换。
 final class Challenge {
-    private static final String[] GAMES={"math","fish","memory","shake","dial"};
+    private static final String[] GAMES={"math","fish","memory","shake","dial","extreme"};
     // 只在创建挑战时抽取，重绘不改变游戏。
     static String choose(String kind,Random random){
         return "random".equals(kind)?GAMES[random.nextInt(GAMES.length)]:kind;
@@ -25,6 +25,7 @@ final class Challenge {
         this.random=random;
         switch (this.kind) {
             case "dial": total=2+level; break;
+            case "extreme": total=2+level; makeProblem(); break;
             case "math": total=1+level; makeProblem(); break;
             case "memory": total=3+level*2; break;
             case "shake": total=5+level*5; break;
@@ -38,6 +39,16 @@ final class Challenge {
         }
     }
     private void makeProblem() {
+        if(kind.equals("extreme")){
+            // 题目交替切换目标，去重确保只有一个正确答案。
+            Set<Integer> choices=new LinkedHashSet<>();
+            while(choices.size()<4)choices.add(random.nextInt(new int[]{10,100,1000}[level]));
+            boolean high=count%2==0;
+            question=high?"选最大数":"选最小数";
+            answer=high?Collections.max(choices):Collections.min(choices);
+            int i=0; for(int value:choices)options[i++]=value;
+            return;
+        }
         int x=2+random.nextInt(8),y=2+random.nextInt(8);
         if(level==0) {question=x+" + "+y; answer=x+y;}
         else if(level==1) {
@@ -61,6 +72,7 @@ final class Challenge {
     boolean press(int value) {
         if(done())return false;
         switch(kind) {
+            case "extreme":
             case "math":
                 boolean right=value==answer;
                 if(right) count++;

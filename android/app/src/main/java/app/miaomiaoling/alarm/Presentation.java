@@ -11,6 +11,7 @@ final class Presentation {
             case "memory":return "记住猫爪";
             case "fish":return "抓住小鱼";
             case "shake":return "轻摇手机";
+            case "extreme":return "大小切换";
             case "dial":return "猫爪校准";
             default:return "唤醒任务";
         }

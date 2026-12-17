@@ -72,7 +72,7 @@ final class LocalBackup {
                 JSONArray tasks=a.getJSONArray("tasks");
                 if(tasks.length()>1)throw new IOException();
                 if(tasks.length()>0){JSONObject t=tasks.getJSONObject(0);
-                    if(!t.getString("kind").matches("fish|memory|math|dial|shake|random|code|photo")||
+                    if(!t.getString("kind").matches("fish|memory|math|extreme|dial|shake|random|code|photo")||
                         (t.has("level")&&!(t.get("level") instanceof Integer)))throw new IOException();}
             }
         }

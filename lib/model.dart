@@ -63,7 +63,8 @@ const wakeKinds = {
   'memory': ('记住猫爪', Icons.grid_view_rounded, '记住点亮顺序'),
   'shake': ('轻摇手机', Icons.vibration_rounded, '轻轻摇动手机'),
   'dial': ('猫爪校准', Icons.speed_rounded, '指针进入色带时点按'),
-  'random': ('随机一款小游戏', Icons.shuffle_rounded, '每次从五款中抽一款'),
+  'extreme': ('大小切换', Icons.swap_vert, '交替选最大数和最小数'),
+  'random': ('随机一款小游戏', Icons.shuffle_rounded, '每次从六款中抽一款'),
 };
 const levels = ['简单', '标准', '挑战'];
 const fades = ['跟随设置', '直接响铃', '30 秒渐强'];
@@ -83,6 +84,7 @@ class WakeTask {
     'fish' => '抓到 ${4 + level * 3} 条鱼',
     'shake' => '轻摇 ${5 + level * 5} 次',
     'dial' => '积满 ${level + 2} 分 · ${levels[level]}',
+    'extreme' => '交替比较 · ${level + 2} 轮',
     'random' => '随机抽取 · ${levels[level]}',
     _ => '按提示完成',
   };
