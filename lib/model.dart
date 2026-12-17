@@ -382,3 +382,18 @@ class Book extends ChangeNotifier {
     return false;
   }
 }
+
+// 闹钟按整分钟调度，向上取整以免提前叫醒。
+Alarm napAlarm(DateTime start, int minutes) {
+  final end = start.add(Duration(minutes: minutes));
+  final d = end.second == 0 && end.millisecond == 0 && end.microsecond == 0
+      ? end
+      : end.add(const Duration(minutes: 1));
+  return Alarm(
+    hour: d.hour,
+    minute: d.minute,
+    mode: 'date',
+    date: d.toIso8601String().split('T').first,
+    label: '小睡 $minutes 分钟',
+  );
+}

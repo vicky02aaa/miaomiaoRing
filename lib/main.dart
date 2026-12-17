@@ -293,6 +293,35 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 
   bool soonest = false;
+  Future<void> nap() async {
+    final minutes = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('小睡一会儿', style: Theme.of(c).textTheme.titleLarge),
+              const Text('点击即创建一次性闹钟，向上取整到分钟'),
+              for (final n in [10, 15, 20, 30, 45, 60])
+                ListTile(
+                  leading: const Icon(Icons.bedtime_outlined),
+                  title: Text('$n 分钟'),
+                  trailing: Text(napAlarm(DateTime.now(), n).time),
+                  onTap: () => Navigator.pop(c, n),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (minutes == null || !mounted) return;
+    final alarm = napAlarm(DateTime.now(), minutes);
+    final ok = await book.run('save', alarm.encode());
+    if (mounted) tip(ok ? '小睡闹钟已设为 ${alarm.time}' : '未能设置小睡，请检查闹钟权限');
+  }
+
   void duplicate(Alarm a) {
     final raw = jsonDecode(a.encode())
       ..['id'] = 0
@@ -747,10 +776,22 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
-                  child: FilledButton.icon(
-                    onPressed: () => edit(),
-                    icon: const Icon(Icons.add_rounded, size: 24),
-                    label: const Text('添加闹钟'),
+                  child: Row(
+                    children: [
+                      IconButton.filledTonal(
+                        tooltip: '快捷小睡',
+                        onPressed: nap,
+                        icon: const Icon(Icons.bedtime_outlined),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => edit(),
+                          icon: const Icon(Icons.add_rounded, size: 24),
+                          label: const Text('添加闹钟'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
