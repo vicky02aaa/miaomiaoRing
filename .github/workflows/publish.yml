@@ -1,0 +1,26 @@
+name: Publish verified stats revision
+on:
+  push:
+    branches: [publish-stats-045]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify archives and fast-forward main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '19e59aaf28ef78c144215f46a822a736b70304f12110a0f5250f9fc03ee0aa99  stats045.bundle' | sha256sum -c
+          echo '9b35f8414c4c6a67a316d32bb9ed568e8d49138f605f191dc572c81227deb17b  miaomiaoRing-v0.4.5-source.zip' | sha256sum -c
+          git fetch ./stats045.bundle refs/heads/main:refs/heads/stats-verified refs/tags/v0.4.5:refs/tags/v0.4.5
+          test "$(git rev-parse stats-verified)" = 7e5c0e49e84675106cce3e816583d9adea610d29
+          test "$(git rev-list -1 v0.4.5)" = "$(git rev-parse stats-verified)"
+          git merge-base --is-ancestor origin/main stats-verified
+          git push --atomic origin refs/heads/stats-verified:refs/heads/main refs/tags/v0.4.5
+          gh release create v0.4.5 --verify-tag --draft --title '喵喵铃 v0.4.5 · 起床统计与老吴铃声' --notes '新增月历、每周完成情况、小游戏唤醒耗时（含贪睡）及紧急停止、超时筛选。内置老吴·内个内个猫原版和三款原创铃声，支持离线提取本地视频 AAC 音轨，修复快速抚摸。延续长期签名，无联网权限。28 项 Flutter 测试及原生逻辑测试通过，真机覆盖和后台响铃待验证。' miaomiaoRing-v0.4.5-source.zip
