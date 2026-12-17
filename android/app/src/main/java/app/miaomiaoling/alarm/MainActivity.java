@@ -39,6 +39,19 @@ public final class MainActivity extends FlutterActivity {
         channel.setMethodCallHandler(this::handle);
         setVolumeControlStream(AudioManager.STREAM_ALARM);
     }
+    // 只处理当前主任务，不改变响铃服务、通知或桌面图标。
+    private boolean hideCard(boolean hide){
+        try{
+            for(ActivityManager.AppTask task:getSystemService(ActivityManager.class).getAppTasks()){
+                ActivityManager.RecentTaskInfo info=task.getTaskInfo();
+                if(info!=null && (Build.VERSION.SDK_INT>=29?info.taskId:info.id)==getTaskId()){
+                    task.setExcludeFromRecents(hide);
+                    return true;
+                }
+            }
+        }catch(RuntimeException ignored){}
+        return false;
+    }
     private String displayedVersion;
     private String installedVersion(){
         if(displayedVersion==null){
@@ -61,6 +74,11 @@ public final class MainActivity extends FlutterActivity {
         boolean ours=next!=null && next.getShowIntent()!=null &&
             getPackageName().equals(next.getShowIntent().getCreatorPackage());
         return new JSONObject()
+            .put("intro",book.store.getBoolean("intro",false))
+            .put("guided",book.store.getBoolean("guided",false))
+            .put("startup",book.store.getString("startup",""))
+            .put("cardChoice",book.store.contains("hideCard"))
+            .put("hideCard",book.store.getBoolean("hideCard",false))
             .put("brand",Build.BRAND).put("events",DeliveryLog.read(book.store.getString("events","[]")))
             .put("systemAt",ours?next.getTriggerTime():0L)
             .put("armed",armed)
@@ -161,6 +179,17 @@ public final class MainActivity extends FlutterActivity {
                 case "theme": book.store.edit().putInt("theme",(int)call.arguments).apply();break;
                 case "fade": book.store.edit().putBoolean("fade",(boolean)call.arguments).apply();break;
                 case "ring": if(RingService.live!=null) startActivity(new Intent(this,RingActivity.class));break;
+                case "intro": case "guided":
+                    book.store.edit().putBoolean(call.method,true).apply();break;
+                case "startup":
+                    String status=(String)call.arguments;
+                    if(!("yes".equals(status)||"na".equals(status)||"".equals(status)))throw new IllegalArgumentException("请重新确认自启动");
+                    book.store.edit().putString("startup",status).apply();break;
+                case "hideCard":
+                    boolean hide=Boolean.TRUE.equals(call.arguments);
+                    if((hide||book.store.getBoolean("hideCard",false))&&!hideCard(hide))
+                        throw new IllegalArgumentException("当前系统无法更改最近任务，请保留卡片或稍后重试");
+                    book.store.edit().putBoolean("hideCard",hide).apply();break;
                 case "exact": if(Build.VERSION.SDK_INT>=31) settings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);break;
                 case "full": if(Build.VERSION.SDK_INT>=34) settings(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);break;
                 case "battery": settings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);break;
@@ -223,6 +252,8 @@ public final class MainActivity extends FlutterActivity {
     @Override protected void onResume() {
         super.onResume();
         resumed=this;RingService.entered(this);
+        if(book!=null && book.store.getBoolean("hideCard",false) && !hideCard(true))
+            book.store.edit().putBoolean("hideCard",false).apply();
         // 强行停止后仅在用户重新进入应用且原响铃仍有效时尝试恢复。
         if(book!=null && RingService.live==null && book.store.contains("active") &&
             Arrival.recover(book.store.getLong("until",0),System.currentTimeMillis())){

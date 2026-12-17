@@ -241,6 +241,8 @@ class Book extends ChangeNotifier {
       autoOpen = false,
       hidePower = false;
   int systemAt = 0, arrived = 0, due = 0;
+  bool intro = true, guided = true, cardChoice = false, hideCard = false;
+  String startup = '';
   String brand = '';
   List<Map> events = [];
   String stage = '';
@@ -309,6 +311,11 @@ class Book extends ChangeNotifier {
       reminderAllowed = r['reminderAllowed'] ?? true;
       arrived = r['arrived'] ?? 0;
       due = r['due'] ?? 0;
+      intro = r['intro'] ?? true;
+      guided = r['guided'] ?? true;
+      startup = r['startup'] ?? '';
+      hideCard = r['hideCard'] ?? false;
+      cardChoice = r['cardChoice'] ?? false;
       brand = r['brand'] ?? '';
       events = (r['events'] as List? ?? [])
           .whereType<Map>()

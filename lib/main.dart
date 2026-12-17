@@ -1,3 +1,4 @@
+import 'guide.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -128,18 +129,22 @@ class Meow extends StatelessWidget {
       darkTheme: palette(true, book.garden),
       themeMode: ThemeMode.values[book.theme],
       home: Builder(
-        builder: (context) => TweenAnimationBuilder<double>(
-          duration: Duration(
-            milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 540,
-          ),
-          tween: Tween(begin: 0, end: 1),
-          curve: Curves.easeOutBack,
-          builder: (_, v, child) => Transform.translate(
-            offset: Offset(0, 24 * (1 - v)),
-            child: Transform.scale(scale: .94 + .06 * v, child: child),
-          ),
-          child: Home(book),
-        ),
+        builder: (context) => book.ready && !book.guided && !book.ringing
+            ? SetupGuide(book)
+            : TweenAnimationBuilder<double>(
+                duration: Duration(
+                  milliseconds: MediaQuery.disableAnimationsOf(context)
+                      ? 0
+                      : 540,
+                ),
+                tween: Tween(begin: 0, end: 1),
+                curve: Curves.easeOutBack,
+                builder: (_, v, child) => Transform.translate(
+                  offset: Offset(0, 24 * (1 - v)),
+                  child: Transform.scale(scale: .94 + .06 * v, child: child),
+                ),
+                child: Home(book),
+              ),
       ),
     ),
   );
@@ -886,6 +891,29 @@ class Preferences extends StatelessWidget {
               ]),
               title('权限与后台 · 响铃检查'),
               block([
+                ListTile(
+                  leading: const Icon(Icons.checklist_rounded),
+                  title: const Text('响铃设置向导'),
+                  subtitle: Text(
+                    book.startup == 'yes'
+                        ? '自启动已手动确认 · 只检查未完成项'
+                        : book.startup == 'na'
+                        ? '此设备无独立自启动开关'
+                        : '检查自启动、通知和省电策略',
+                  ),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => SetupGuide(book, review: true),
+                    ),
+                  ),
+                ),
+                SwitchListTile(
+                  title: const Text('隐藏最近任务卡片'),
+                  subtitle: const Text('建议开启，防止误划。仍可从桌面打开，无法阻止系统清理。'),
+                  value: book.hideCard,
+                  onChanged: (v) => book.run('hideCard', v),
+                ),
                 ListTile(
                   leading: const Icon(Icons.alarm_on_rounded),
                   title: const Text('后台与响铃'),

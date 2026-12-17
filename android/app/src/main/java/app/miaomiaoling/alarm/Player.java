@@ -15,7 +15,7 @@ final class Player {
     private static final int[] EXTRA={R.raw.cloud,R.raw.bamboo,R.raw.orbit,R.raw.tea,
         R.raw.crystal,R.raw.pixel,R.raw.sunny,R.raw.signal,R.raw.mew0,R.raw.mew1,R.raw.mew2,R.raw.mew3,R.raw.mew4,R.raw.mew5,R.raw.chatcat,R.raw.muttercat,R.raw.meetingcat,R.raw.laowu};
     private MediaPlayer player;
-    private int rampSeconds=30;
+    private int rampSeconds=30, previewMs=5000;
     void ramp(int seconds){rampSeconds=RiseRules.ramp(seconds);}
     private final Handler timer = new Handler(Looper.getMainLooper());
     private final Context app;
@@ -65,9 +65,10 @@ final class Player {
                 }
             },200);
         }
-        if(!loop)timer.postDelayed(this::stop,5000);
+        if(!loop)timer.postDelayed(this::stop,previewMs);
     }
     void play(int tone,boolean loop,boolean fade,boolean phones) {
+        previewMs=tone<=-15&&tone>=-17?24000:5000;
         stop();
         try {
             Uri uri = tone==2 ? RingtoneManager.getActualDefaultRingtoneUri(app,RingtoneManager.TYPE_ALARM) : null;
