@@ -1,0 +1,28 @@
+name: Publish petting revision
+on:
+  push:
+    branches: [publish-petting-044]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify archive and preserve original commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '4d5c14579133fc6035945dec97bc388972b87514935849d4b5472ac6c951097e  petting-044.bundle' | sha256sum -c
+          echo 'e318f9f835f24141cfb9b9704f69198f059670f7bc7fc1ebe8fa1ef6a4252a3b  miaomiaoRing-v0.4.4-source.zip' | sha256sum -c
+          git fetch ./petting-044.bundle refs/heads/main:refs/heads/petting-verified refs/tags/v0.4.4:refs/tags/v0.4.4
+          test "$(git rev-parse petting-verified)" = ac441531b1e9246c8f4fd8bdce5e6a18cb874692
+          git merge-base --is-ancestor origin/main petting-verified
+          unzip -q miaomiaoRing-v0.4.4-source.zip -d /tmp/release44
+          git clone /tmp/release44/Miaomiaoling/history.bundle /tmp/verify44
+          test "$(git -C /tmp/verify44 rev-parse HEAD)" = ac441531b1e9246c8f4fd8bdce5e6a18cb874692
+          git push --atomic origin refs/heads/petting-verified:refs/heads/main refs/tags/v0.4.4
+          gh release create v0.4.4 --verify-tag --draft --title '喵喵铃 v0.4.4 · 抚摸伙伴' --notes '六只猫咪支持实时左右抚摸、长按抱抱、满足和爱心反馈，以及好奇、哈欠、伸懒腰闲置动作；手势一次最多一声，静音和减少动画继续支持。23项 Flutter 自动测试与 Java 原生回归通过。纯本地，无联网权限，名称、包名、证书不变；真机覆盖与后台唤醒仍待验证。' miaomiaoRing-v0.4.4-source.zip
