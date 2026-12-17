@@ -39,6 +39,14 @@ public final class MainActivity extends FlutterActivity {
         channel.setMethodCallHandler(this::handle);
         setVolumeControlStream(AudioManager.STREAM_ALARM);
     }
+    private String displayedVersion;
+    private String installedVersion(){
+        if(displayedVersion==null){
+            try{ displayedVersion=getPackageManager().getPackageInfo(getPackageName(),0).versionName; }
+            catch(android.content.pm.PackageManager.NameNotFoundException e){return "";}
+        }
+        return displayedVersion;
+    }
     private String state() throws JSONException {
         JSONArray list=new JSONArray();
         long test=0; int armed=0;
@@ -68,7 +76,7 @@ public final class MainActivity extends FlutterActivity {
             .put("alarms",list).put("sounds",Sounds.list(book)).put("test",test)
             .put("cat",book.store.getInt("cat",0)).put("garden",book.store.getInt("garden",0))
             .put("petSound",book.store.getBoolean("petSound",true))
-            .put("stars",book.store.getString("stars","")).put("motion",book.store.getBoolean("motion",true)).put("fade",book.store.getBoolean("fade",false)).put("theme",book.store.getInt("theme",0))
+            .put("versionName",installedVersion()).put("stars",book.store.getString("stars","")).put("motion",book.store.getBoolean("motion",true)).put("fade",book.store.getBoolean("fade",false)).put("theme",book.store.getInt("theme",0))
             .put("exact",book.exact()).put("notifications",nm.areNotificationsEnabled() &&
                 ch!=null && ch.getImportance()>=NotificationManager.IMPORTANCE_HIGH)
             .put("full",Build.VERSION.SDK_INT<34 || nm.canUseFullScreenIntent())

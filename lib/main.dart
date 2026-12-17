@@ -947,7 +947,7 @@ class Preferences extends StatelessWidget {
               title('关于'),
               Center(
                 child: Text(
-                  '喵喵铃  0.4.5',
+                  '喵喵铃  ${book.versionName}',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),
