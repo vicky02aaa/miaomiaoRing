@@ -1,0 +1,27 @@
+name: Publish verified releases
+on:
+  push:
+    branches: [publish-series-048]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verified fast forward
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '4d31bf7e7853269bfed5b39c64d84890e13dd5f825b412d7dad117b1381635eb  series048.bundle' | sha256sum -c
+          git fetch ./series048.bundle refs/heads/main:refs/heads/verified refs/tags/v0.4.8:refs/tags/v0.4.8 refs/tags/v0.4.9:refs/tags/v0.4.9 refs/tags/v0.4.10:refs/tags/v0.4.10
+          test "$(git rev-parse verified)" = 2be40225161c5c1ceb2436b49346f1d98a7a92f7
+          git merge-base --is-ancestor origin/main verified
+          git push --atomic origin refs/heads/verified:refs/heads/main refs/tags/v0.4.8 refs/tags/v0.4.9 refs/tags/v0.4.10
+          for tag in v0.4.8 v0.4.9 v0.4.10; do
+            git archive --prefix=Miaomiaoling/ "$tag^{}" -o "miaomiaoRing-$tag-source.zip"
+            gh release create "$tag" --verify-tag --draft --title "喵喵铃 $tag" --notes "$(git log -1 --format=%s "$tag") 已通过自动化测试和长期签名验证，真机升级与后台响铃待验证。" "miaomiaoRing-$tag-source.zip"
+          done
