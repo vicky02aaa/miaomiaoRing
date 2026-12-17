@@ -1,0 +1,33 @@
+name: Release v0.5.1
+on:
+  push:
+    branches: [publish-051]
+    paths: [.github/workflows/publish-051.yml]
+permissions: {}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify patch and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '89526bba101cd0d91053d942414e7ccbe6a68aaef2c5d6889dce07b1670df18b  release051.patch' | sha256sum -c
+          test "$(git rev-parse origin/main)" = f9dee90cc1668ea2f39b818360086fec4621d28c
+          cp release051.patch "$RUNNER_TEMP/release051.patch"
+          git checkout -b candidate origin/main
+          git apply --index --binary "$RUNNER_TEMP/release051.patch"
+          git diff --cached --check
+          test "$(git write-tree)" = 9c7717a608b25776628959c24537facb4cc683f7
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m 'v0.5.1 加入老吴铃声、六猫场景配色与自然猫声'
+          git tag v0.5.1
+          git push --atomic origin HEAD:refs/heads/main refs/tags/v0.5.1
+          sed -n '1,8p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          echo '模拟器未能启动，原因和测试边界见 TEST_REPORT.md。Android 发布构建、Lint 与自动化测试已通过。' >> "$RUNNER_TEMP/notes.md"
+          gh release create v0.5.1 --verify-tag --draft --title "喵喵铃 v0.5.1 · 猫咪新声与场景" --notes-file "$RUNNER_TEMP/notes.md"
