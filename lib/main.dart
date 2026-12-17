@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'editor.dart';
+import 'backup.dart';
 import 'history.dart';
 import 'delivery.dart';
 import 'model.dart';
@@ -688,6 +689,19 @@ class Preferences extends StatelessWidget {
                   title: const Text('系统闹钟音量'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => book.run('volume'),
+                ),
+              ]),
+              title('数据与隐私'),
+              block([
+                ListTile(
+                  leading: const Icon(Icons.folder_copy_outlined),
+                  title: const Text('备份与恢复'),
+                  subtitle: const Text('本地文件、密码保护、恢复预览'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => BackupPage(book)),
+                  ),
                 ),
               ]),
               title('权限与后台 · 响铃检查'),

@@ -16,6 +16,10 @@ import org.json.*;
 public final class MainActivity extends FlutterActivity {
     static MainActivity resumed;
     private AlarmBook book;
+    private LocalBackup backup;
+    private MethodChannel.Result document;
+    private String password="";
+    private boolean includeAudio;
     private MethodChannel channel;
     Player preview;
     private PetVoice pet;
@@ -23,7 +27,7 @@ public final class MainActivity extends FlutterActivity {
     private MethodChannel.Result importResult;
     @Override public void configureFlutterEngine(FlutterEngine engine) {
         super.configureFlutterEngine(engine);
-        book=new AlarmBook(this);
+        book=new AlarmBook(this);backup=new LocalBackup(book);
         // 用户从强行停止状态重开应用时，系统已撤销之前的定时任务。
         try { book.restore(false); }
         catch (JSONException | RuntimeException e) { android.util.Log.e("Meow","重新登记闹钟失败",e); }
@@ -86,6 +90,22 @@ public final class MainActivity extends FlutterActivity {
     private void handle(MethodCall call,MethodChannel.Result result) {
         try {
             switch(call.method) {
+                case "backupInfo": result.success(backup.info().toString());return;
+                case "discardBackup": if(document==null)backup.discard();result.success(null);return;
+                case "restoreBackup":
+                    try{if(document!=null)throw new IllegalStateException();backup.restore(Boolean.TRUE.equals(call.arguments));}
+                    catch(Exception error){result.error("restore","未能完成恢复，请检查精确闹钟权限、存储空间和预约状态。",null);return;}
+                    result.success(true);return;
+                case "exportBackup":
+                case "openBackup":
+                    if(document!=null||importResult!=null){result.error("busy","文件处理中",null);return;}
+                    boolean export=call.method.equals("exportBackup");
+                    String pw=call.argument("password");
+                    Intent picker=new Intent(export?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType(export?"application/octet-stream":"*/*");
+                    if(export)picker.putExtra(Intent.EXTRA_TITLE,"miaomiao-"+System.currentTimeMillis()+".mlb");
+                    startActivityForResult(picker,export?701:702);
+                    password=pw;includeAudio=Boolean.TRUE.equals(call.argument("audio"));document=result;return;
                 case "history":
                     try(HistoryStore h=new HistoryStore(this)){result.success(h.month((String)call.arguments).toString());}
                     return;
@@ -162,6 +182,19 @@ public final class MainActivity extends FlutterActivity {
     }
     @Override protected void onActivityResult(int code,int status,Intent data){
         super.onActivityResult(code,status,data);
+        if((code==701||code==702)&&document!=null){
+            MethodChannel.Result reply=document;
+            String pass=password;password="";
+            if(status!=RESULT_OK||data==null||data.getData()==null){document=null;reply.success(null);return;}
+            new Thread(()->{
+                try{
+                    String value=backup.process(data.getData(),code==701,includeAudio,pass);
+                    runOnUiThread(()->{document=null;if(isDestroyed())backup.discard();else reply.success(value);});
+                }catch(Exception error){
+                    runOnUiThread(()->{document=null;if(!isDestroyed())reply.error("backup",code==701?"导出失败，请检查存储空间及闹钟状态。":"备份无效、密码不正确或版本不支持。",null);});
+                }
+            }).start();return;
+        }
         if((code==624||code==625) && importResult!=null){
             MethodChannel.Result reply=importResult;importResult=null;
             if(status!=RESULT_OK||data==null||data.getData()==null){reply.success(null);return;}
@@ -192,6 +225,10 @@ public final class MainActivity extends FlutterActivity {
     void stopPreview(){
         if(preview!=null) preview.stop();
         if(pet!=null)pet.stop();
+    }
+    @Override protected void onDestroy(){
+        if(backup!=null&&document==null)backup.discard();
+        super.onDestroy();
     }
     @Override protected void onPause() {
         if(resumed==this) resumed=null;

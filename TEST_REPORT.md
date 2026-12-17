@@ -1,3 +1,28 @@
+# v0.4.8 · 守护
+
+自动化测试与签名检查输出
+
+```text
+21 schedule cases passed
+Backup streaming, password, corruption, truncation and version checks passed
+Delivery log retention, ordering and malformed data passed
+28 wake sequences passed
+History chain, snooze, timing, statuses, timezone and trial exclusion passed
+4 ramps and 100 snooze rounds passed
+19 trigger, recovery and allocation checks passed
+32 launch combinations and 5 notification names passed
+1000 random selections passed
+Challenge tests and 600 calibration rounds passed
+14 output cases passed
+No issues found! (ran in 2.1s)
+00:11 +34: All tests passed!
+Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
+package: name='app.miaomiaoling.alarm.stable' versionCode='19' versionName='0.4.8' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+c8a79c90f1f0e712c6029a557b3b91780c4480587ba9cb22b59fbb9b33f486ca  build/app/outputs/flutter-apk/app-release.apk
+```
+
+无 ADB 设备。Flutter 页面使用测试数据，系统文件选择、真实覆盖升级、锁屏、音频与重启均未真机验证。
+
 # 喵喵铃 0.4.7 测试报告
 
 2026-12-17 · Android 18 号构建 · 基线 v0.4.6

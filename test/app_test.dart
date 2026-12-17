@@ -114,6 +114,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('设置'));
     await t.pumpAndSettle();
+    await t.drag(find.byType(ListView).last, const Offset(0, -260));
+    await t.pumpAndSettle();
     expect(find.text('权限与后台 · 响铃检查'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());
   });
