@@ -102,6 +102,7 @@ final class Player {
         }
     }
     private void fallback(int tone,boolean loop,boolean fade,boolean phones) {
+        if(loop)new AlarmBook(app).log("铃声播放失败，尝试备用提醒",0);
         stop();
         if(tone!=0) play(0,loop,fade,phones);
         else if(loop) RingService.vibrate(app);

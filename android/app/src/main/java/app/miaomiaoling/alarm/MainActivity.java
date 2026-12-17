@@ -49,6 +49,7 @@ public final class MainActivity extends FlutterActivity {
         boolean ours=next!=null && next.getShowIntent()!=null &&
             getPackageName().equals(next.getShowIntent().getCreatorPackage());
         return new JSONObject()
+            .put("brand",Build.BRAND).put("events",DeliveryLog.read(book.store.getString("events","[]")))
             .put("systemAt",ours?next.getTriggerTime():0L)
             .put("armed",armed)
             .put("reminderAllowed",nm.areNotificationsEnabled() && nm.getNotificationChannel(ReminderReceiver.CHANNEL).getImportance()!=NotificationManager.IMPORTANCE_NONE)
@@ -92,7 +93,8 @@ public final class MainActivity extends FlutterActivity {
                 case "save": book.save(new JSONObject((String)call.arguments));break;
                 case "skip": book.skip((int)call.arguments,false);break;
                 case "undoSkip": book.skip((int)call.arguments,true);break;
-                case "repair": book.restore(false);break;
+                case "clearEvents": book.store.edit().remove("events").remove("stage").remove("due").remove("arrived").apply();break;
+                case "repair": book.log("手动重新登记",0);book.restore(false);break;
                 case "delete": book.remove((int)call.arguments);break;
                 case "test": book.test(call.arguments==null?null:new JSONObject((String)call.arguments));break;
                 case "practice":
@@ -179,6 +181,12 @@ public final class MainActivity extends FlutterActivity {
     @Override protected void onResume() {
         super.onResume();
         resumed=this;RingService.entered(this);
+        // 强行停止后仅在用户重新进入应用且原响铃仍有效时尝试恢复。
+        if(book!=null && RingService.live==null && book.store.contains("active") &&
+            Arrival.recover(book.store.getLong("until",0),System.currentTimeMillis())){
+            try { startService(new Intent(this,RingService.class)); }
+            catch(RuntimeException e){book.log("重新打开应用时恢复响铃失败",0);}
+        }
         if(channel!=null) channel.invokeMethod("refresh",null);
     }
     void stopPreview(){

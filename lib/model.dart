@@ -227,6 +227,8 @@ class Book extends ChangeNotifier {
       autoOpen = false,
       hidePower = false;
   int systemAt = 0, arrived = 0, due = 0;
+  String brand = '';
+  List<Map> events = [];
   String stage = '';
   bool pin = true, reminderAllowed = true;
   int armed = 0;
@@ -276,6 +278,11 @@ class Book extends ChangeNotifier {
       reminderAllowed = r['reminderAllowed'] ?? true;
       arrived = r['arrived'] ?? 0;
       due = r['due'] ?? 0;
+      brand = r['brand'] ?? '';
+      events = (r['events'] as List? ?? [])
+          .whereType<Map>()
+          .where((e) => e['time'] is int && e['event'] is String)
+          .toList();
       stage = r['stage'] ?? '';
       overlay = r['overlay'] ?? false;
       autoOpen = r['autoOpen'] ?? false;

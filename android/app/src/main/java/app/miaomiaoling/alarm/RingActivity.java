@@ -151,7 +151,7 @@ public class RingActivity extends Activity implements SensorEventListener {
         if(!practice){
             RingService r=RingService.live;
             if(r==null || r.session==null){finishAndRemoveTask();return;}
-            RingService.entered(this);r.screen=this;update(r.session);handleEmergency();
+            r.book.log("响铃页面已打开",r.current.optLong("at"));RingService.entered(this);r.screen=this;update(r.session);handleEmergency();
         }else draw();
     }
     @Override protected void onPause(){

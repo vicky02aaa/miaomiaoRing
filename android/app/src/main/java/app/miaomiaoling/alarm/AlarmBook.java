@@ -30,7 +30,15 @@ final class AlarmBook {
     List<JSONObject> all() throws JSONException {
         List<JSONObject> rows = new ArrayList<>();
         for (Map.Entry<String, ?> e : store.getAll().entrySet()) {
-            if (e.getKey().matches("a[0-9]+")) rows.add(new JSONObject((String)e.getValue()));
+            if (e.getKey().matches("a[0-9]+")) {
+                try {
+                    JSONObject row=new JSONObject((String)e.getValue());
+                    if(!e.getKey().equals("a"+row.getInt("id")) || !row.has("at"))throw new JSONException("预约不完整");
+                    rows.add(row);
+                } catch(JSONException|ClassCastException bad){
+                    log("一条预约数据损坏，已跳过并保留原数据",0);
+                }
+            }
         }
         return rows;
     }
@@ -44,7 +52,14 @@ final class AlarmBook {
         return PendingIntent.getForegroundService(app, id, fire, PendingIntent.FLAG_IMMUTABLE |
             (create ? PendingIntent.FLAG_UPDATE_CURRENT : PendingIntent.FLAG_NO_CREATE));
     }
+    void log(String event,long due){
+        try {
+            String rows=DeliveryLog.append(store.getString("events","[]"),event,System.currentTimeMillis(),due);
+            store.edit().putString("events",rows).apply();
+        } catch(Exception bad){android.util.Log.w("Meow","诊断写入失败",bad);}
+    }
     void trace(String stage,long at){
+        log(stage,at);
         store.edit().putString("stage",stage).putLong("due",at).putLong("arrived",System.currentTimeMillis()).apply();
     }
     private PendingIntent broadcast(int id,long at,boolean create){
@@ -87,7 +102,7 @@ final class AlarmBook {
         manager.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), broadcast(id,at,true));
         // 复用旧版服务 PendingIntent，新排期同时替换旧预约。正常送达后会撤销备用。
         try{manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at+8000,operation(id,at,true));}
-        catch(RuntimeException e){android.util.Log.w("Meow","备用调度不可用",e);}
+        catch(RuntimeException e){log("备用调度失败，主闹钟已登记",at);android.util.Log.w("Meow","备用调度不可用",e);}
     }
     private long next(JSONObject a, long now) throws JSONException {
         return Schedule.next(a.getInt("hour"), a.getInt("minute"), a.getInt("days"),
@@ -203,7 +218,7 @@ final class AlarmBook {
 
     // 系统重启会清空硬件调度，重新登记全部开启的记录。试响、贪睡保留绝对时间。
     void restore(boolean zoneChanged) throws JSONException {
-        if(!exact()) return;
+        if(!exact()){log("缺少精确闹钟权限，未重新登记",0);return;}
         long now=System.currentTimeMillis();
         for(JSONObject a:all()) {
             if(!a.optBoolean("enabled")) continue;
@@ -226,6 +241,7 @@ final class AlarmBook {
             }
             if(at<=now) {
                 if(Arrival.canRetry(due,now)){
+                    log("预约刚过期，尝试补响",due);
                     a.put("retryDue",due);
                     if(!a.optBoolean("snoozing")&&!a.has("historyDue"))a.put("historyDue",at);
                     at=now+1500;
@@ -241,7 +257,7 @@ final class AlarmBook {
             apply(a,at);
             }catch(JSONException|RuntimeException error){
                 android.util.Log.e("Meow","单条闹钟恢复失败 "+a.optInt("id"),error);
-                trace("闹钟登记失败，请检查权限并重新登记",a.optLong("at"));
+                log("闹钟登记失败，请检查权限并重新登记",a.optLong("at"));
             }
         }
     }

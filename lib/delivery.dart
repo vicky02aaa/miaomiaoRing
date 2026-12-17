@@ -6,6 +6,16 @@ Future<void> delivery(BuildContext context, Book book) => Navigator.push<void>(
   MaterialPageRoute(builder: (_) => Delivery(book)),
 );
 
+// 仅跳转系统公开设置，厂商菜单随系统版本变化。
+String powerGuide(String brand) => switch (brand.toLowerCase().trim()) {
+  'xiaomi' || 'redmi' || 'poco' => '在应用管理中允许自启动，将省电策略设为无限制，并检查锁屏显示和后台弹出界面。',
+  'huawei' || 'honor' => '在应用启动管理里关闭自动管理，允许自启动、关联启动和后台活动。',
+  'oppo' || 'oneplus' || 'realme' => '检查应用电池管理中的后台活动和自启动，并允许锁屏通知。',
+  'vivo' || 'iqoo' => '在权限管理中检查自启动、后台弹出界面，并允许后台高耗电。',
+  'samsung' => '在后台使用限制里将喵喵铃移出深度休眠列表，并检查锁屏通知。',
+  _ => '检查后台电池限制、自启动和锁屏通知。',
+};
+
 class Delivery extends StatelessWidget {
   final Book book;
   const Delivery(this.book, {super.key});
@@ -128,6 +138,61 @@ class Delivery extends StatelessWidget {
                   book.test == 0 ? 'test' : 'cancelTest',
                 ),
               ]),
+              group('响铃诊断', [
+                tile(
+                  Icons.screen_lock_portrait_outlined,
+                  book.full ? '锁屏全屏权限已开启' : '允许锁屏全屏提醒',
+                  book.full ? '锁屏时由系统决定是否显示全屏。' : '暂时通过通知进入响铃页，点按检查权限。',
+                  book.full ? null : 'full',
+                  warn: !book.full,
+                ),
+                if (book.brand.isNotEmpty)
+                  tile(
+                    Icons.phone_android,
+                    '${book.brand} 后台设置建议',
+                    '${powerGuide(book.brand)} 菜单名称可能因系统版本而异。点按打开应用信息。',
+                    'details',
+                  ),
+                ExpansionTile(
+                  title: const Text('本机诊断记录'),
+                  subtitle: Text('最近 ${book.events.length} 条 · 最多保存 30 条'),
+                  children: [
+                    if (book.events.isEmpty)
+                      const ListTile(title: Text('暂无记录，可先进行后台试响')),
+                    for (final e in book.events)
+                      ListTile(
+                        title: Text(e['event']),
+                        subtitle: Text(
+                          '${clock(e['time'])}${e['due'] is int && e['due'] > 0 ? " · 预约 ${clock(e['due'])}" : ""}',
+                        ),
+                      ),
+                    if (book.events.isNotEmpty)
+                      TextButton(
+                        onPressed: () async {
+                          final clear = await showDialog<bool>(
+                            context: context,
+                            builder: (c) => AlertDialog(
+                              title: const Text('清除本机诊断记录？'),
+                              content: const Text('保留闹钟和起床历史。'),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(c, false),
+                                  child: const Text('取消'),
+                                ),
+                                TextButton(
+                                  onPressed: () => Navigator.pop(c, true),
+                                  child: const Text('确认清除'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (clear == true) await book.run('clearEvents');
+                        },
+                        child: const Text('清除诊断记录'),
+                      ),
+                  ],
+                ),
+              ]),
               group('系统级闹钟', [
                 tile(
                   Icons.alarm_rounded,
@@ -203,13 +268,6 @@ class Delivery extends StatelessWidget {
                   '在「闹钟响铃」中允许横幅或悬浮通知。普通闹钟可直接关闭，游戏闹钟点按进入本次游戏。',
                   'notifications',
                   warn: !book.notifications,
-                ),
-                tile(
-                  Icons.lock_open_rounded,
-                  book.full ? '锁屏全屏提醒已允许' : '开启锁屏全屏提醒',
-                  '锁屏或熄屏时请求唤醒屏幕，直接打开游戏或普通响铃页。',
-                  book.full ? null : 'full',
-                  warn: !book.full,
                 ),
                 SwitchListTile(
                   title: const Text('解锁时后台自动打开'),

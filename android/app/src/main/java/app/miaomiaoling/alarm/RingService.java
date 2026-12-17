@@ -59,10 +59,19 @@ public final class RingService extends Service {
         }
         try{
             JSONObject a=new JSONObject(book.store.getString("active","{}"));
-            JSONArray waiting=new JSONArray(book.store.getString("waiting","[]"));
-            for(int i=0;i<waiting.length();i++)queue.add(waiting.getJSONObject(i));
+            if(!a.has("id") || a.optLong("at")<=0)throw new JSONException("无效响铃快照");
+            book.log("恢复中断的响铃，仅使用剩余时间",a.optLong("at"));
+            JSONArray waiting=DeliveryLog.read(book.store.getString("waiting","[]"));
+            for(int i=0;i<waiting.length();i++){
+                JSONObject item=waiting.optJSONObject(i);
+                if(item!=null && item.has("id") && item.optLong("at")>0)queue.add(item);
+            }
             begin(a,end,book.store.getBoolean("seen",false));
-        }catch(Exception e){Log.e("Meow","恢复响铃失败",e);}
+        }catch(Exception e){
+            book.log("响铃快照恢复失败",0);
+            if(current==null){queue.clear();book.store.edit().remove("active").remove("until").remove("waiting").remove("seen").apply();}
+            Log.e("Meow","恢复响铃失败",e);
+        }
     }
     private void timeout(){
         if(!seen&&current!=null){
@@ -139,7 +148,10 @@ public final class RingService extends Service {
             .setSmallIcon(R.drawable.notify).setContentTitle(a.optString("label","喵喵铃"))
             .setContentText(prompt+(phones?" · 耳机模式":"")).setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true).setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setContentIntent(page).setFullScreenIntent(page,true);
+            .setContentIntent(page);
+        if(Build.VERSION.SDK_INT<34 || getSystemService(NotificationManager.class).canUseFullScreenIntent())
+            b.setFullScreenIntent(page,true);
+        else book.log("全屏权限未开，请点按响铃通知",a.optLong("at"));
         if(Build.VERSION.SDK_INT>=31)b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         if(tasks)b.addAction(new Notification.Action.Builder(null,"进入"+name,page).build());
         else b.addAction(button(STOP,"关闭闹钟"));
@@ -158,11 +170,15 @@ public final class RingService extends Service {
         }
         int duration=WakeSession.duration(a);
         wake.acquire((duration+1)*60*1000L);
-        if(!phones)audio.requestAudioFocus(focus);
+        if(!phones)try {
+            if(audio.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+                book.log("未获得音频焦点，请检查其他音频应用",a.optLong("at"));
+        }catch(RuntimeException e){book.log("音频焦点请求失败，继续尝试播放",a.optLong("at"));}
         if(MainActivity.resumed!=null)MainActivity.resumed.stopPreview();
         player.ramp(a.optInt("ramp",30));
         player.play(a.optInt("tone"),true,WakeSession.fade(a,book.store.getBoolean("fade",false)),phones);
-        if(a.optBoolean("vibrate")) vibrate(this);
+        if(a.optBoolean("vibrate"))try{vibrate(this);}
+        catch(RuntimeException e){book.log("振动不可用，继续响铃",a.optLong("at"));}
         if(screen!=null) screen.update(session);
         timer.postDelayed(this::timeout,Math.max(1,until-System.currentTimeMillis()));
         // 先保证音频、振动、通知和超时都已建立。厂商拦截跳转时仍可点通知。
@@ -174,7 +190,7 @@ public final class RingService extends Service {
                 if(foreground)MainActivity.resumed.startActivity(show);
                 else startActivity(show);
             }
-        }catch(RuntimeException e){Log.w("Meow","系统限制了响铃页面弹出",e);}
+        }catch(RuntimeException e){book.log("自动弹出受限，请点按通知",a.optLong("at"));Log.w("Meow","系统限制了响铃页面弹出",e);}
     }
     static void vibrate(Context c) {
         Vibrator v=c.getSystemService(Vibrator.class);
@@ -200,6 +216,7 @@ public final class RingService extends Service {
                 return;
             }
         }
+        if("timeout".equals(result))book.log("响铃超时结束",current.optLong("at"));
         HistoryStore.mark(book,current,result,System.currentTimeMillis(),session==null?null:session.played);
         book.store.edit().remove("active").remove("until").remove("waiting").remove("seen").commit();
         quiet();

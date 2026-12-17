@@ -4,13 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:miaomiaoling/model.dart';
 import 'package:miaomiaoling/main.dart';
 
+import 'package:miaomiaoling/delivery.dart';
+
 void main() {
+  test('厂商建议与默认引导', () {
+    expect(powerGuide('Redmi'), contains('无限制'));
+    expect(powerGuide('HONOR'), contains('关联启动'));
+    expect(powerGuide('OnePlus'), contains('后台活动'));
+    expect(powerGuide('iQOO'), contains('高耗电'));
+    expect(powerGuide('Samsung'), contains('深度休眠'));
+    expect(powerGuide('unknown'), contains('锁屏通知'));
+  });
   testWidgets('后台设置：拒绝、授予、撤销、白名单与返回刷新', (t) async {
     t.view.physicalSize = const Size(320, 568);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final raw = <String, dynamic>{
       'alarms': [],
+      'brand': 'Redmi',
+      'events': [
+        {'event': '开机完成，重新登记', 'time': 1770000000000, 'due': 0},
+      ],
       'test': 0,
       'ringing': false,
       'full': true,
@@ -26,6 +40,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(Book.bridge, (call) async {
           calls.add(call.method);
+          if (call.method == 'clearEvents') raw['events'] = [];
           if (call.method == 'pin' ||
               call.method == 'autoOpen' ||
               call.method == 'hidePower')
@@ -57,6 +72,16 @@ void main() {
     }
 
     await tap('建议加入省电白名单');
+    await tap('本机诊断记录');
+    expect(find.text('开机完成，重新登记'), findsOneWidget);
+    await tap('清除诊断记录');
+    await t.tap(find.text('确认清除'));
+    await t.pumpAndSettle();
+    expect(book.events, isEmpty);
+    await t.drag(find.byType(ListView).last, const Offset(0, 1800));
+    await t.pumpAndSettle();
+    await tap('Redmi 后台设置建议');
+    expect(calls.last, 'details');
     await t.scrollUntilVisible(
       find.textContaining('1月2日 07:30'),
       200,
