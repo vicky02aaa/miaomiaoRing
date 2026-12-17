@@ -1,0 +1,27 @@
+name: Release RC3
+on:
+  push:
+    branches: [publish-rc3]
+    paths: [.github/workflows/publish-rc3.yml]
+permissions: {}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify and push RC3
+        run: |
+          set -euo pipefail
+          echo '1c49004575c8c0a432c287584466ec7473f3c020c6a364c5d500e08f8f38a973  final3.patch' | sha256sum -c
+          test "$(git rev-parse origin/main)" = e1e659d2de10e872d4affec7b3c91956d07bbbf0
+          cp final3.patch "$RUNNER_TEMP/final3.patch"
+          git checkout -b candidate origin/main
+          git apply --index --binary "$RUNNER_TEMP/final3.patch"
+          git diff --cached --check
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m 'v0.5.0-rc.3 设置教学、猫咪互动、本地备份与挑战页并排底栏'
+          git tag v0.5.0-rc.3
+          git push --atomic origin HEAD:refs/heads/main refs/tags/v0.5.0-rc.3
