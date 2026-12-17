@@ -19,7 +19,7 @@ void main() {
     expect(alarm.tasks.last.level, 2);
     expect(alarm.encode(), isNot(contains('proof')));
   });
-  test('升级前的记录仍然普通关闭且不限次数', () {
+  test('旧版不限次数收敛到五次', () {
     final old = Alarm.read({
       'id': 8,
       'hour': 6,
@@ -32,7 +32,7 @@ void main() {
       'label': '工作日',
       'tone': 1,
     });
-    expect(old.limit, -1);
+    expect(old.limit, 5);
     expect([old.hold, old.ramp, old.shrink], [0, 30, false]);
     expect(old.duration, 10);
     expect(old.tasks, isEmpty);
@@ -120,7 +120,7 @@ void main() {
     await tap('使用这款游戏');
     await tap('响铃与贪睡');
     await tap('3 次');
-    await tap('每次少睡 1 分钟');
+    expect(find.text('每次再睡多久'), findsNothing);
     await tap('15 分钟', last: true);
     await tap('30 秒渐强');
     await tap('60 秒');
@@ -132,7 +132,8 @@ void main() {
     expect(saved.limit, 3);
     expect(saved.ramp, 60);
     expect(saved.hold, 3);
-    expect(saved.shrink, true);
+    expect(saved.shrink, false);
+    expect(saved.snooze, 5);
     expect(saved.fadeMode, 2);
     expect(saved.tasks.first.level, 2);
     expect(saved.tasks.single.kind, 'fish');

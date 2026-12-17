@@ -93,9 +93,14 @@ class WakeTask {
 
 String taskSummary(List<WakeTask> list) =>
     list.isEmpty ? '普通关闭' : list.first.name;
-String snoozeSummary(int minutes, int limit) => minutes == 0
-    ? '禁止贪睡'
-    : '$minutes 分钟 · ${limit < 0 ? "不限次数" : "最多 $limit 次"}';
+int snoozeCount(Map a) {
+  if ((a['snooze'] as int? ?? 0) <= 0) return 0;
+  final n = a['limit'] as int? ?? -1;
+  return n < 0 ? 5 : n.clamp(0, 5);
+}
+
+String snoozeSummary(int minutes, int limit) =>
+    limit == 0 ? '禁止贪睡' : '最多 $limit 次 · 每次 5 分钟';
 
 class Alarm {
   final int id, hour, minute, days, tone, snooze, at;
@@ -116,9 +121,9 @@ class Alarm {
     this.skip = '',
     this.reminder = 0,
     this.tone = 0,
-    this.snooze = 5,
+    this.snooze = 0,
     this.tasks = const [],
-    this.limit = 2,
+    this.limit = 0,
     this.used = 0,
     this.duration = 10,
     this.fadeMode = 0,
@@ -137,8 +142,8 @@ class Alarm {
     minute: a['minute'],
     days: (a['days'] as int).clamp(0, 127),
     tone: a['tone'],
-    snooze: a['snooze'],
-    // 老版本没有任务与次数设置，升级时保持原本的不限次数。
+    snooze: snoozeCount(a) == 0 ? 0 : 5,
+    // 旧版不限次数收敛到五次，已关闭贪睡的闹钟保持关闭。
     tasks: [
       for (final t in ((a['tasks'] as List?) ?? []).take(1).cast<Map>())
         if (wakeKinds.containsKey(t['kind']))
@@ -146,13 +151,13 @@ class Alarm {
         else if (t['kind'] == 'photo' || t['kind'] == 'code')
           WakeTask('dial', level: ((t['level'] as int?) ?? 1).clamp(0, 2)),
     ],
-    limit: a['limit'] ?? -1,
+    limit: snoozeCount(a),
     used: a['used'] ?? 0,
     duration: a['duration'] ?? 10,
     fadeMode: ((a['fadeMode'] as int?) ?? 0).clamp(0, 2),
     ramp: const [10, 30, 60, 90].contains(a['ramp']) ? a['ramp'] : 30,
     hold: const [2, 3, 5].contains(a['hold']) ? a['hold'] : 0,
-    shrink: a['shrink'] == true,
+    shrink: false,
     phones: a['phones'] == true,
     vibrate: a['vibrate'],
     enabled: a['enabled'],
@@ -175,14 +180,14 @@ class Alarm {
     'reminder': reminder,
     'label': label,
     'tone': tone,
-    'snooze': snooze,
+    'snooze': limit > 0 ? 5 : 0,
     'tasks': tasks.take(1).toList(),
-    'limit': limit,
+    'limit': limit.clamp(0, 5),
     'duration': duration,
     'fadeMode': fadeMode,
     'ramp': ramp,
     'hold': hold,
-    'shrink': shrink,
+    'shrink': false,
     'phones': phones,
     'vibrate': vibrate,
     'enabled': on ?? enabled,

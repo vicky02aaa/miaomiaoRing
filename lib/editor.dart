@@ -570,15 +570,14 @@ class _EditorState extends State<Editor> {
                           ? '按星期重复或仅一次'
                           : mode == 'date'
                           ? '指定日期 · $date'
-                          : '中国大陆法定放假及调休',
+                          : '旧版规则继续生效，改选后无法重新选择',
                     ),
                     trailing: DropdownButton<String>(
-                      value: mode,
+                      value: ['date', 'weekly'].contains(mode) ? mode : null,
+                      hint: const Text('旧版规则'),
                       items: const [
                         DropdownMenuItem(value: 'weekly', child: Text('按星期')),
                         DropdownMenuItem(value: 'date', child: Text('指定日期')),
-                        DropdownMenuItem(value: 'workday', child: Text('工作日')),
-                        DropdownMenuItem(value: 'restday', child: Text('休息日')),
                       ],
                       onChanged: (v) async {
                         if (v == null) return;
@@ -635,11 +634,6 @@ class _EditorState extends State<Editor> {
                           );
                       },
                     ),
-                  if (mode == 'workday' || mode == 'restday')
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: Text('内置 2026–2027 年官方安排。其他年份按周一至五为工作日，后续需更新日历。'),
-                    ),
                   ListTile(
                     title: const Text('响铃前提醒'),
                     subtitle: const Text('独立通知，省电模式下可能延迟'),
@@ -680,7 +674,7 @@ class _EditorState extends State<Editor> {
                     leading: Icon(Icons.snooze_rounded, color: s.primary),
                     title: const Text('响铃与贪睡'),
                     subtitle: Text(
-                      '${snoozeSummary(snooze, limit)}\n最长响铃 $duration 分钟 · ${fade == 2 ? '$ramp 秒渐强' : fades[fade]}${shrink && snooze > 1 && limit != 1 ? ' · 递减' : ''}${hold > 0 ? ' · 长按 $hold 秒' : ''}',
+                      '${snoozeSummary(snooze, limit)}\n最长响铃 $duration 分钟 · ${fade == 2 ? '$ramp 秒渐强' : fades[fade]}${hold > 0 ? ' · 长按 $hold 秒' : ''}',
                     ),
                     onTap: rules,
                     trailing: const Icon(Icons.chevron_right_rounded),

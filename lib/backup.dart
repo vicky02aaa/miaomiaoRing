@@ -39,7 +39,7 @@ class _BackupState extends State<BackupPage> {
 
   Future<void> run(String method) async {
     if (busy) return;
-    if (method == 'exportBackup' &&
+    if ((method == 'saveDefault' || method == 'exportBackup') &&
         password.text.isNotEmpty &&
         password.text.length < 8) {
       setState(() => message = '导出密码至少需要 8 个字符');
@@ -86,11 +86,16 @@ class _BackupState extends State<BackupPage> {
           'audio': audio,
         });
         if (raw == null) return;
-        if (method == 'openBackup') {
+        if (method == 'openBackup' || method == 'loadDefault') {
           preview = jsonDecode(raw);
           replace = false;
         } else {
-          message = '备份已保存到所选位置';
+          if (method == 'saveDefault') {
+            await refresh();
+            message = '已校验并保存默认备份';
+          } else {
+            message = '备份已保存到所选位置';
+          }
         }
       }
     } on PlatformException catch (e) {
@@ -197,9 +202,28 @@ class _BackupState extends State<BackupPage> {
               const Text('留空将保存为未加密文件。读取加密备份前请先填写原密码，密码遗失无法找回。'),
               const SizedBox(height: 22),
               FilledButton.icon(
-                onPressed: busy ? null : () => run('exportBackup'),
+                onPressed: busy ? null : () => run('saveDefault'),
                 icon: const Icon(Icons.file_upload_outlined),
                 label: const Text('导出本地备份'),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: busy ? null : () => run('loadDefault'),
+                icon: const Icon(Icons.restore_rounded),
+                label: const Text('自动导入默认备份'),
+              ),
+              Text(
+                (info?['localTime'] ?? 0) > 0
+                    ? '最近备份  ${DateTime.fromMillisecondsSinceEpoch(info!['localTime']).toString().substring(0, 16)}'
+                    : '暂无默认备份',
+              ),
+              const Text(
+                '默认保存在本机应用内 latest.mlb。新备份校验后覆盖上一份。自动导入会先预览，确认后才写入。卸载或清除数据会删除默认备份，换机请先另存文件。',
+              ),
+              const Divider(height: 28),
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => run('exportBackup'),
+                icon: const Icon(Icons.save_alt),
+                label: const Text('另存备份到文件'),
               ),
               OutlinedButton.icon(
                 onPressed: busy ? null : () => run('openBackup'),

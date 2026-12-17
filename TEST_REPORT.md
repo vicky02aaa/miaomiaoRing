@@ -1,3 +1,13 @@
+# v0.5.0-rc.3 · 2026-12-17
+
+Flutter 静态分析零问题，45 项测试及 3 项独立渲染测试通过。Java 测试覆盖调度、唤醒挑战、加密备份和写入失败保留旧文件。Release 编译、长期证书、16 KB 对齐、无联网权限及铃声完整性检查通过。未连接实体设备，锁屏响铃、覆盖安装和厂商设置仍待验证。挑战页已采用 A 方案并通过原生编译，底栏交互仍待真机验证。
+
+```text
+Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
+package: name='app.miaomiaoling.alarm.stable' versionCode='29' versionName='0.5.0-rc.3' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+14d8360f091439330f13722a0c07f22e61da2eb4b6a03ec93ebfdc89eb8048af  build/app/outputs/flutter-apk/app-release.apk
+```
+
 # v0.5.0-rc.2 · 安心响铃
 
 自动化测试与签名检查输出

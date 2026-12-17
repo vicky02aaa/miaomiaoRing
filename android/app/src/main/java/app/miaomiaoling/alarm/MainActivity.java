@@ -122,6 +122,24 @@ public final class MainActivity extends FlutterActivity {
                     try{if(document!=null)throw new IllegalStateException();backup.restore(Boolean.TRUE.equals(call.arguments));}
                     catch(Exception error){result.error("restore","未能完成恢复，请检查精确闹钟权限、存储空间和预约状态。",null);return;}
                     result.success(true);return;
+                case "saveDefault":
+                case "loadDefault": {
+                    if(document!=null||importResult!=null){result.error("busy","文件处理中",null);return;}
+                    boolean writing=call.method.equals("saveDefault");
+                    if(!writing&&!backup.local().isFile()){result.error("empty","暂无默认备份，可从文件导入。",null);return;}
+                    String secret=call.argument("password");
+                    boolean music=Boolean.TRUE.equals(call.argument("audio"));
+                    document=result;
+                    new Thread(()->{
+                        try{
+                            String value=backup.process(null,writing,music,secret);
+                            runOnUiThread(()->{document=null;if(isDestroyed())backup.discard();else result.success(value);});
+                        }catch(Exception error){
+                            runOnUiThread(()->{document=null;if(!isDestroyed())result.error("backup",writing?"导出未完成，原备份仍保留。请检查可用空间和响铃状态。":"读取失败，请检查备份密码和文件。",null);});
+                        }
+                    }).start();
+                    return;
+                }
                 case "exportBackup":
                 case "openBackup":
                     if(document!=null||importResult!=null){result.error("busy","文件处理中",null);return;}

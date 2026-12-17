@@ -27,13 +27,14 @@ final class LocalBackup {
     final Map<Integer,File> files=new LinkedHashMap<>();
     LocalBackup(AlarmBook book){b=book;}
     void discard(){for(File f:files.values())f.delete();files.clear();duplicates.clear();staged=null;}
+    File local(){return new File(b.app.getFilesDir(),"latest.mlb");}
     JSONObject info()throws Exception{
         long bytes=0;
         JSONObject sounds=Sounds.list(b);
         for(Iterator<String> it=sounds.keys();it.hasNext();)bytes+=Sounds.file(b.app,Integer.parseInt(it.next())).length();
         try(HistoryStore h=new HistoryStore(b.app);Cursor c=h.getReadableDatabase().rawQuery("SELECT COUNT(*) FROM events",null)){
             c.moveToFirst();
-            return new JSONObject().put("alarms",b.all().stream().filter(a->a.optInt("id")>0).count())
+            return new JSONObject().put("localTime",local().lastModified()).put("alarms",b.all().stream().filter(a->a.optInt("id")>0).count())
                 .put("sounds",sounds.length()).put("history",c.getInt(0)).put("bytes",bytes);
         }
     }
@@ -120,12 +121,16 @@ final class LocalBackup {
                         try(InputStream in=new FileInputStream(f)){copy(in,out,f.length());}
                     }
                 }
+                if(uri==null){
+                    VerifiedBackup.publish(temp,local(),password);
+                    return "{}";
+                }
                 try(InputStream in=new FileInputStream(temp);OutputStream out=resolver.openOutputStream(uri,"wt")){
                     BackupCodec.transfer(in,out,password,true);
                 }
                 return "{}";
             }
-            try(InputStream in=resolver.openInputStream(uri);OutputStream out=new FileOutputStream(temp)){
+            try(InputStream in=uri==null?new FileInputStream(local()):resolver.openInputStream(uri);OutputStream out=new FileOutputStream(temp)){
                 BackupCodec.transfer(in,out,password,false);
             }
             try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(temp)))){

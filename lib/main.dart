@@ -311,7 +311,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               const Text('点击即创建一次性闹钟，向上取整到分钟'),
               for (final n in [10, 15, 20, 30, 45, 60])
                 ListTile(
-                  leading: const Icon(Icons.bedtime_outlined),
+                  leading: const SleepMark(),
                   title: Text('$n 分钟'),
                   trailing: Text(napAlarm(DateTime.now(), n).time),
                   onTap: () => Navigator.pop(c, n),
@@ -575,15 +575,28 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     children: [
                       Icon(Icons.pets_rounded, size: 27, color: s.primary),
                       const SizedBox(width: 9),
-                      const Text(
-                        '喵喵铃',
-                        style: TextStyle(
-                          fontSize: 24,
-                          letterSpacing: .4,
-                          fontWeight: FontWeight.w800,
+                      const Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '喵喵铃',
+                            style: TextStyle(
+                              fontSize: 24,
+                              letterSpacing: .4,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
                       ),
                       const Spacer(),
+                      IconButton(
+                        tooltip: '使用教学',
+                        icon: const Icon(Icons.menu_book_rounded),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => Tutorial(book)),
+                        ),
+                      ),
                       IconButton(
                         tooltip: '猫咪与主题',
                         icon: const Icon(Icons.palette_outlined),
@@ -781,7 +794,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       IconButton.filledTonal(
                         tooltip: '快捷小睡',
                         onPressed: nap,
-                        icon: const Icon(Icons.bedtime_outlined),
+                        icon: const SleepMark(),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -896,7 +909,7 @@ class Preferences extends StatelessWidget {
                   title: const Text('响铃设置向导'),
                   subtitle: Text(
                     book.startup == 'yes'
-                        ? '自启动已手动确认 · 只检查未完成项'
+                        ? '重新查看全部七步 · 已记住自启动选择'
                         : book.startup == 'na'
                         ? '此设备无独立自启动开关'
                         : '检查自启动、通知和省电策略',
@@ -973,6 +986,16 @@ class Preferences extends StatelessWidget {
                 ),
               ]),
               title('关于'),
+              const ListTile(
+                title: Text('互动声音署名'),
+                subtitle: Text(
+                  'Yair Haklai · Audio file of cat meowing.ogg，Wikimedia Commons。剪辑、变速及降噪后的六段声音沿用 CC BY-SA 4.0。',
+                ),
+              ),
+              const SelectableText(
+                'https://commons.wikimedia.org/wiki/File:Audio_file_of_cat_meowing.ogg\nhttps://creativecommons.org/licenses/by-sa/4.0/',
+              ),
+
               Center(
                 child: Text(
                   '喵喵铃  ${book.versionName}',
@@ -1217,4 +1240,175 @@ Future<void> openStyle(BuildContext context, Book book) async {
       ),
     ),
   );
+}
+
+// 独立于主题切换的小睡图标。
+class SleepMark extends StatelessWidget {
+  const SleepMark({super.key});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 28,
+    height: 26,
+    child: ExcludeSemantics(
+      child: Stack(
+        children: [
+          for (final (i, x, y) in [
+            (0, 0.0, 12.0),
+            (1, 7.0, 6.0),
+            (2, 15.0, 0.0),
+          ])
+            Positioned(
+              left: x,
+              top: y,
+              child: Text(
+                'Z',
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontSize: 10.0 + i * 3,
+                  height: 1,
+                  fontWeight: FontWeight.w900,
+                  color: IconTheme.of(context).color,
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class Tutorial extends StatefulWidget {
+  final Book book;
+  const Tutorial(this.book, {super.key});
+  @override
+  State<Tutorial> createState() => _TutorialState();
+}
+
+class _TutorialState extends State<Tutorial> {
+  int index = 0;
+  static const pages = [
+    (
+      Icons.add_alarm_rounded,
+      '创建第一个闹钟',
+      '点首页「添加闹钟」，滚动选择时分。按星期可选多个重复日，不选就是一次。也可以在日期规则中指定某一天。点「保存并开启」。',
+    ),
+    (
+      Icons.touch_app_rounded,
+      '管理闹钟',
+      '轻点卡片编辑，长按复制，左滑删除后可及时撤销。重复闹钟支持跳过下一次。列表上方可切换排序。',
+    ),
+    (
+      Icons.snooze_rounded,
+      '小睡与贪睡',
+      '首页 Zzz 直接添加一次小睡。贪睡用于响铃之后，新闹钟默认 0 次。在「响铃与贪睡」中最多选 5 次，每次固定 5 分钟。',
+    ),
+    (
+      Icons.extension_rounded,
+      '唤醒挑战',
+      '在闹钟里打开「唤醒任务」，选择游戏和难度。可先静音练习，再试响。遇到异常可使用紧急停止。',
+    ),
+    (
+      Icons.music_note_rounded,
+      '选择声音',
+      '在铃声列表中搜索、试听或长按收藏，也可导入本地音频和视频音轨。保存前确认耳机模式和系统闹钟音量。',
+    ),
+    (
+      Icons.pets_rounded,
+      '和猫咪打招呼',
+      '点首页调色盘更换猫咪、场景和深浅色。轻点或来回抚摸猫咪会有不同回应。静音或勿扰时不会叫。',
+    ),
+    (
+      Icons.calendar_month_rounded,
+      '查看起床记录',
+      '进入「历史记录」，点月份切换日期。在本月统计里查看完成率、贪睡次数和星期分布，试响不计入统计。',
+    ),
+    (
+      Icons.folder_outlined,
+      '备份与恢复',
+      '在设置的「数据与隐私」中打开「备份与恢复」。默认备份只保留最近一份。换机或卸载前先另存文件，恢复前核对预览。',
+    ),
+    (
+      Icons.checklist_rounded,
+      '重新检查响铃设置',
+      '从「设置 → 权限与后台 · 响铃检查 → 响铃设置向导」重新查看七步。检查自启动、通知和电池策略后，可以锁屏试响。',
+    ),
+  ];
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final p = pages[index];
+    return Scaffold(
+      appBar: AppBar(title: const Text('使用教学')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              '第 ${index + 1} / ${pages.length} 课',
+              style: TextStyle(color: s.primary, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            LinearProgressIndicator(value: (index + 1) / pages.length),
+            const SizedBox(height: 24),
+            Icon(p.$1, size: 54, color: s.primary),
+            const SizedBox(height: 15),
+            Text(
+              p.$2,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 22),
+              child: Text(
+                p.$3,
+                style: const TextStyle(fontSize: 16, height: 1.65),
+              ),
+            ),
+            if (index == pages.length - 1)
+              OutlinedButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => SetupGuide(widget.book, review: true),
+                  ),
+                ),
+                child: const Text('打开响铃设置向导'),
+              ),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: index == 0 ? null : () => setState(() => index--),
+                  child: const Text('上一课'),
+                ),
+                const Spacer(),
+                FilledButton(
+                  onPressed: () {
+                    if (index == pages.length - 1) {
+                      Navigator.pop(context);
+                    } else {
+                      setState(() => index++);
+                    }
+                  },
+                  child: Text(index == pages.length - 1 ? '完成' : '下一课'),
+                ),
+              ],
+            ),
+            const Divider(height: 40),
+            const Text('直接跳到'),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (int i = 0; i < pages.length; i++)
+                  ChoiceChip(
+                    label: Text(pages[i].$2),
+                    selected: index == i,
+                    onSelected: (_) => setState(() => index = i),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

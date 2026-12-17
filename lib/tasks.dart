@@ -301,21 +301,11 @@ class RuleEditor extends StatefulWidget {
 }
 
 class _RuleEditorState extends State<RuleEditor> {
-  late int minutes = widget.minutes,
-      limit = widget.limit,
+  late int limit = widget.limit.clamp(0, 5),
       duration = widget.duration,
       fade = widget.fade,
       ramp = widget.ramp,
       hold = widget.hold;
-  late bool shrink = widget.shrink;
-  String get preview {
-    final n = limit < 0 ? 5 : limit.clamp(1, 5);
-    final values = [
-      for (int i = 0; i < n; i++) (minutes - i).clamp(1, minutes),
-    ];
-    return '${values.join(" → ")} 分钟${limit > 5 || limit < 0 ? " …" : ""}';
-  }
-
   Widget choices(
     String title,
     int current,
@@ -378,31 +368,20 @@ class _RuleEditorState extends State<RuleEditor> {
             padding: const EdgeInsets.fromLTRB(17, 6, 17, 22),
             children: [
               choices(
-                '每次再睡多久',
-                minutes,
-                [0, 1, 3, 5, 10, 15],
-                (n) => n == 0 ? '禁止贪睡' : '$n 分钟',
-                (n) => minutes = n,
+                '本轮最多贪睡',
+                limit,
+                [0, 1, 2, 3, 4, 5],
+                (n) => '$n 次',
+                (n) => limit = n,
               ),
-              if (minutes > 0)
-                choices(
-                  '本轮最多贪睡',
-                  limit,
-                  [1, 2, 3, 5, 10, -1],
-                  (n) => n < 0 ? '不限次数' : '$n 次',
-                  (n) => limit = n,
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Text(
+                  limit == 0
+                      ? '已关闭贪睡，响铃时不显示再睡按钮。'
+                      : '每次固定 5 分钟，最多可再睡 ${limit * 5} 分钟。',
                 ),
-              if (minutes > 1 && limit != 1)
-                Card(
-                  elevation: 0,
-                  margin: const EdgeInsets.only(bottom: 13),
-                  child: SwitchListTile(
-                    title: const Text('每次少睡 1 分钟'),
-                    subtitle: Text(shrink ? preview : '第一次按设定时长，之后递减，最短 1 分钟'),
-                    value: shrink,
-                    onChanged: (v) => setState(() => shrink = v),
-                  ),
-                ),
+              ),
               choices(
                 '单次最长响铃',
                 duration,
@@ -481,13 +460,13 @@ class _RuleEditorState extends State<RuleEditor> {
         padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
         child: FilledButton(
           onPressed: () => Navigator.pop(context, (
-            minutes,
+            limit == 0 ? 0 : 5,
             limit,
             duration,
             fade,
             ramp,
             hold,
-            shrink,
+            false,
           )),
           child: const Text('使用这些设置'),
         ),

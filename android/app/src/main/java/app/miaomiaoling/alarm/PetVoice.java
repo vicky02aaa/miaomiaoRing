@@ -9,7 +9,7 @@ import android.os.SystemClock;
 
 // 互动声音与闹钟播放器完全独立，仅在前台主动点击时播放。
 final class PetVoice {
-    private static final int[] SOUNDS={R.raw.mew0,R.raw.mew1,R.raw.mew2,R.raw.mew3,R.raw.mew4,R.raw.mew5};
+    private static final int[] SOUNDS={R.raw.pet0,R.raw.pet1,R.raw.pet2,R.raw.pet3,R.raw.pet4,R.raw.pet5};
     private final Context context;
     private MediaPlayer active;
     private long last;

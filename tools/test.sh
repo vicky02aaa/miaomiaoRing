@@ -8,6 +8,8 @@ java -cp "$out" ScheduleTest
 j=android/app/src/main/java/app/miaomiaoling/alarm
 javac -encoding UTF-8 -d "$out" "$j/BackupCodec.java" test/BackupCodecTest.java
 java -cp "$out" app.miaomiaoling.alarm.BackupCodecTest
+javac -encoding UTF-8 -cp "$out" -d "$out" "$j/VerifiedBackup.java" test/VerifiedBackupTest.java
+java -cp "$out" app.miaomiaoling.alarm.VerifiedBackupTest
 if test -n "${JSON_JAR:-}"; then
   javac -encoding UTF-8 -cp "$JSON_JAR" -d "$out" "$j/DeliveryLog.java" test/DeliveryLogTest.java
   java -cp "$out:$JSON_JAR" app.miaomiaoling.alarm.DeliveryLogTest

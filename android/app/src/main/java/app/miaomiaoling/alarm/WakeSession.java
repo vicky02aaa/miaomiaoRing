@@ -23,7 +23,7 @@ final class WakeSession {
     int size(){return games()+(hold()>0?1:0);}
     boolean holding(){return !completed()&&step==games();}
     static int interval(JSONObject a){
-        return RiseRules.minutes(a.optInt("snooze"),a.optInt("used"),a.optBoolean("shrink"));
+        return 5;
     }
     boolean completed(){return step>=size();}
     private JSONObject config(){return tasks==null?null:tasks.optJSONObject(step);}
@@ -45,13 +45,14 @@ final class WakeSession {
     void advance(){
         if(!completed()){step++;load();}
     }
-    static boolean canSnooze(JSONObject a){
-        int limit=a.optInt("limit",-1);
-        return a.optInt("snooze")>0 && (limit<0 || a.optInt("used")<limit);
+    static int remaining(JSONObject a){
+        if(a.optInt("snooze")<=0)return 0;
+        int n=a.optInt("limit",-1);
+        return Math.max(0,(n<0?5:Math.min(5,n))-Math.max(0,a.optInt("used")));
     }
-    static String snoozeLabel(JSONObject a) {
-        int limit=a.optInt("limit",-1);
-        return "再睡 "+interval(a)+" 分钟"+(limit<0?"":" · 余 "+Math.max(0,limit-a.optInt("used"))+" 次");
+    static boolean canSnooze(JSONObject a){return remaining(a)>0;}
+    static String snoozeLabel(JSONObject a){
+        return "再睡 5 分钟 · 余 "+remaining(a)+" 次";
     }
     static int duration(JSONObject a) {return Math.max(1,Math.min(30,a.optInt("duration",10)));}
     static boolean fade(JSONObject a,boolean global){

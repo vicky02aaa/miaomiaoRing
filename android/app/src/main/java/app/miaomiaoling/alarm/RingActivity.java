@@ -239,6 +239,27 @@ public class RingActivity extends Activity implements SensorEventListener {
         }
         if(practice){
             add(inner,action(task?"退出练习":"返回设置",card,accent,v->finish()),10);
+        }else if(task){
+            // 底栏固定在挑战滚动区外。无贪睡额度时，紧急停止独占一行。
+            LinearLayout bar=new LinearLayout(this);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setGravity(Gravity.CENTER_VERTICAL);
+            bar.setPadding(dp(10),dp(10),dp(10),dp(10));
+            bg(bar,card,26);
+            if(WakeSession.canSnooze(a)){
+                TextView nap=action("再睡 5 分钟",PEACH,0xFF4A291D,v->{
+                    if(current())RingService.live.finishRing(true);
+                });
+                nap.setContentDescription(WakeSession.snoozeLabel(a));
+                LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,3f);
+                left.setMarginEnd(dp(8));
+                bar.addView(nap,left);
+            }else if(a.optInt("snooze")>0){
+                add(content,text("本轮贪睡次数已用完",13,muted,false),12);
+            }
+            bar.addView(action("紧急停止",Color.TRANSPARENT,accent,v->emergency()),
+                new LinearLayout.LayoutParams(0,-2,2f));
+            add(inner,bar,10);
         }else{
             if(WakeSession.canSnooze(a)){
                 add(inner,action(WakeSession.snoozeLabel(a),PEACH,0xFF4A291D,v->{
@@ -247,10 +268,10 @@ public class RingActivity extends Activity implements SensorEventListener {
             }else if(a.optInt("snooze")>0){
                 add(content,text("本轮贪睡次数已用完",13,muted,false),12);
             }
-            if(!task)add(inner,action("关闭闹钟",RED,Color.WHITE,v->{
+            add(inner,action("关闭闹钟",RED,Color.WHITE,v->{
                 if(current())RingService.live.finishRing(false);
             }),10);
-            else add(inner,action("紧急停止",Color.TRANSPARENT,accent,v->emergency()),3);
+
         }
         setContentView(root);
     }

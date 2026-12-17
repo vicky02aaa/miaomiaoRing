@@ -553,27 +553,41 @@ class Sunrise extends CustomPainter {
       ink,
       5,
     );
-    c.restore();
+    // 尾根接后臀，沿后腿向前贴地回弯。尾尖轻扫，根部与躯干共用坐标。
+    final flick =
+        (mood == Mood.love || mood == Mood.cuddle ? 3.4 : 1.5) * sweep;
+    final tip = 103.0 + [1, 4, 0, 2, 5, 3][cat];
+    final tail = Path()
+      ..moveTo(148, 114)
+      ..cubicTo(159, 115, 162, 126, 157, 137)
+      ..cubicTo(150, 151, 131, 154, tip, 151 + flick)
+      ..cubicTo(tip - 9, 150 + flick, tip - 8, 141 + flick, tip, 140 + flick)
+      ..cubicTo(126, 139, 141, 140, 144, 125)
+      ..quadraticBezierTo(145, 118, 148, 114)
+      ..close();
+    fill(tail, ginger);
     c.save();
-    c.translate(103, 140);
-    c.rotate((mood == Mood.love || mood == Mood.cuddle ? .30 : .17) * sweep);
-    c.translate(-103, -140);
-    shape(
-      Path()
-        ..moveTo(100, 134)
-        ..cubicTo(155, 140, 128, 105, 154, 111)
-        ..cubicTo(180, 120, 146, 165, 94, 147)
-        ..close(),
-      white,
-    );
+    c.clipPath(tail);
+    oval(tip, 146 + flick, 12, 11, white);
     line(
       Path()
-        ..moveTo(132, 132)
-        ..lineTo(142, 143)
-        ..moveTo(141, 124)
-        ..lineTo(154, 131),
-      ginger,
-      6,
+        ..moveTo(122, 137)
+        ..lineTo(125, 154)
+        ..moveTo(136, 135)
+        ..lineTo(142, 151),
+      white,
+      4,
+    );
+    c.restore();
+    line(
+      Path()
+        ..moveTo(152, 115)
+        ..cubicTo(160, 119, 162, 126, 157, 137)
+        ..cubicTo(150, 151, 131, 154, tip, 151 + flick)
+        ..cubicTo(tip - 9, 150 + flick, tip - 8, 141 + flick, tip, 140 + flick)
+        ..cubicTo(126, 139, 141, 140, 144, 125),
+      ink,
+      2.8,
     );
     c.restore();
     c.translate(
