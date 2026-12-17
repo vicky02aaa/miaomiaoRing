@@ -1,275 +1,45 @@
-# v0.5.0-rc.3 · 2026-12-17
+# v0.5.0 测试与兼容性报告
 
-Flutter 静态分析零问题，45 项测试及 3 项独立渲染测试通过。Java 测试覆盖调度、唤醒挑战、加密备份和写入失败保留旧文件。Release 编译、长期证书、16 KB 对齐、无联网权限及铃声完整性检查通过。未连接实体设备，锁屏响铃、覆盖安装和厂商设置仍待验证。挑战页已采用 A 方案并通过原生编译，底栏交互仍待真机验证。
+## 构建与测试环境
 
-```text
-Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
-package: name='app.miaomiaoling.alarm.stable' versionCode='29' versionName='0.5.0-rc.3' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-14d8360f091439330f13722a0c07f22e61da2eb4b6a03ec93ebfdc89eb8048af  build/app/outputs/flutter-apk/app-release.apk
-```
+Flutter 3.38.9，Dart 3.10.8，JDK 17，SDK 36，Build Tools 35.0.0，AGP 8.11.1，Gradle 8.14，NDK 27.2.12479018，CMake 3.22.1。Linux 构建机使用本地依赖缓存和临时下载代理，未将代理配置加入工程。Gradle 执行 assembleRelease 和 lintRelease，开启图标裁剪，关闭 Widget 创建追踪。对比编译副本与交付源码的 lib、原生主目录、依赖与构建配置，确认一致。
 
-# v0.5.0-rc.2 · 安心响铃
+## 已跑自动化
 
-自动化测试与签名检查输出
+| 范围 | 结果 |
+| --- | --- |
+| RC.3 基线 | Flutter 分析无问题，45 项测试通过。原生测试通过 |
+| 本版 Dart | Flutter 分析无问题，56 项单元与 Widget 测试通过 |
+| 批量与权限 | 模拟平台通道测试全选、取消删除、部分失败、排序及音量读取、拒绝、撤销与恢复、目录选择取消与撤销、三个清理入口取消 |
+| 显示 | 管理、隐私和设置页在 320×640、412×915、800×400、800×1280 的亮暗主题及 1.3 倍字号下通过组件测试。320×568 未授权入口回归通过 |
+| 备份 | 流式读写、加密、错密、损坏、截断、版本、内部原子替换。外部文件交换以模拟提供器检查正常、写失败、旧档重命名失败、新档提交失败、回滚失败后恢复 |
+| 排期 | 21 项时间规则、19 项投递恢复和编号检查。五时区共 140,000 次排期、280,000 次正确与过期投递判断 |
+| 挑战 | 28 种唤醒流程、三档摇动降级、1,000 次随机选择、10,000 次相邻去重、600 轮校准及其他挑战逻辑 |
+| 声音和提醒 | 4 档渐强规则、100 轮贪睡、14 类音频路由、32 种启动组合、5 种通知命名。通过历史链、时区、试响排除及诊断日志测试 |
+| 页面记录 | 3 组 Flutter 组件截图测试通过。使用示例数据和受控权限返回值，不代表系统授权成功 |
 
-```text
-21 schedule cases passed
-Backup streaming, password, corruption, truncation and version checks passed
-Delivery log retention, ordering and malformed data passed
-28 wake sequences passed
-History chain, snooze, timing, statuses, timezone and trial exclusion passed
-4 ramps and 100 snooze rounds passed
-19 trigger, recovery and allocation checks passed
-32 launch combinations and 5 notification names passed
-1000 random selections passed
-Challenge tests and 600 calibration rounds passed
-14 output cases passed
-No issues found! (ran in 1.9s)
-00:14 +42: All tests passed!
-Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
-package: name='app.miaomiaoling.alarm.stable' versionCode='28' versionName='0.5.0-rc.2' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-5ffc0d496d78a32b6e59bb08f1df11444e9dc673a6af720cc4ff22b428010c60  build/app/outputs/flutter-apk/app-release.apk
-```
+首轮批量测试缺模拟状态字段，且增加设置项后小屏权限入口滚动断言失败。补全模拟数据并调整分组顺序后复测通过。中文签名路径读取错误已在 Gradle 中改用 UTF-8。所有断言保留，音频 -18 的预期标题随已替换的资源同步调整。
 
-无 ADB 设备。Flutter 页面使用测试数据，系统文件选择、真实覆盖升级、锁屏、音频与重启均未真机验证。
+## Android Lint
 
-# v0.5.0-rc.1 · 候选版
+首轮 0 错误、21 警告，最终 0 错误、5 警告。保留的提示包括自适应图标 v26 目录冗余、仅由代码构造的 Dial 缺少 XML 构造器、长按按钮的两条触摸无障碍提示，以及可滑动横幅的一条触摸提示。长按支持键盘按住，横幅短点调用 performClick。未添加规则豁免。仍需使用 TalkBack 实机检查长按操作。
 
-自动化测试与签名检查输出
+## 性能比较
 
-```text
-21 schedule cases passed
-Backup streaming, password, corruption, truncation and version checks passed
-Delivery log retention, ordering and malformed data passed
-28 wake sequences passed
-History chain, snooze, timing, statuses, timezone and trial exclusion passed
-4 ramps and 100 snooze rounds passed
-19 trigger, recovery and allocation checks passed
-32 launch combinations and 5 notification names passed
-1000 random selections passed
-Challenge tests and 600 calibration rounds passed
-14 output cases passed
-No issues found! (ran in 4.2s)
-00:14 +41: All tests passed!
-Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
-package: name='app.miaomiaoling.alarm.stable' versionCode='27' versionName='0.5.0-rc.1' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-75e47704c3ee784f69515ee07bdb6f24564d836cf9f3c2b6433d1328a29d7b63  build/app/outputs/flutter-apk/app-release.apk
-```
+- RC.3 的 APK 为 66,079,928 字节，v0.5.0 为 66,377,468 字节，增加 297,540 字节，约 0.45%。首轮包为 66,923,072 字节，最终减少 545,604 字节。图标字体由 1,645,184 字节裁剪到 14,640 字节。
+- 同一 JVM 工作负载，7 轮每轮 20,000 次，重复运行三组。RC.3 的三组中位数为 46、20、39 毫秒，本版为 46、44、29 毫秒。排期与判断源码未变，构建机并发负载影响较大，无法据此判断加速或退化。
+- 未新增周期唤醒、常驻服务或联网操作。缺少同机型长测，目前不能量化续航差异。
 
-无 ADB 设备。Flutter 页面使用测试数据，系统文件选择、真实覆盖升级、锁屏、音频与重启均未真机验证。
+## 真机验收清单
 
-# v0.4.15 · 轻盈
+未接入实体手机。仍需实测 Android 8、12、14、16 的锁屏、重启未解锁、关机与强行停止后的恢复边界、时区修改、勿扰、蓝牙断连、真实传感器以及厂商自启动和省电白名单。还需使用系统文件选择器验证不同厂商的公共目录授权、真实存储不足、目录被移走、卸载重装重授权及恶意损坏文件。模拟权限返回和故障注入不等于设备验收。建议在同一台设备上记录冷启动、峰值内存、八小时待机耗电和至少一晚的到点结果。
 
-自动化测试与签名检查输出
+## Android 11 模拟器
 
-```text
-21 schedule cases passed
-Backup streaming, password, corruption, truncation and version checks passed
-Delivery log retention, ordering and malformed data passed
-28 wake sequences passed
-History chain, snooze, timing, statuses, timezone and trial exclusion passed
-4 ramps and 100 snooze rounds passed
-19 trigger, recovery and allocation checks passed
-32 launch combinations and 5 notification names passed
-1000 random selections passed
-Challenge tests and 600 calibration rounds passed
-14 output cases passed
-No issues found! (ran in 5.2s)
-00:13 +40: All tests passed!
-Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
-package: name='app.miaomiaoling.alarm.stable' versionCode='26' versionName='0.4.15' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-ae7525a20975b2f9fb0ddaaf3b4e510c117110197d73e76d4d1448201de77606  build/app/outputs/flutter-apk/app-release.apk
-```
+在全新 API 30 x86_64 软件模拟器中安装原始 RC.3，使用独立同签名测试包录入测试闹钟并生成旧格式内部备份，随后原地安装 v0.5.0。设备内校验安装文件 SHA-256 与交付包一致。版本查询返回 0.5.0 和 30。
 
-无 ADB 设备。Flutter 页面使用测试数据，系统文件选择、真实覆盖升级、锁屏、音频与重启均未真机验证。
-
-# v0.4.14 · 随心
-
-自动化测试与签名检查输出
-
-```text
-21 schedule cases passed
-Backup streaming, password, corruption, truncation and version checks passed
-Delivery log retention, ordering and malformed data passed
-28 wake sequences passed
-History chain, snooze, timing, statuses, timezone and trial exclusion passed
-4 ramps and 100 snooze rounds passed
-19 trigger, recovery and allocation checks passed
-32 launch combinations and 5 notification names passed
-1000 random selections passed
-Challenge tests and 600 calibration rounds passed
-14 output cases passed
-No issues found! (ran in 3.3s)
-00:13 +37: All tests passed!
-Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
-package: name='app.miaomiaoling.alarm.stable' versionCode='25' versionName='0.4.14' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-0ea34c9c5720fb23d349613211ba044335278c962ae258ab9977eed319b4748d  build/app/outputs/flutter-apk/app-release.apk
-```
-
-无 ADB 设备。Flutter 页面使用测试数据，系统文件选择、真实覆盖升级、锁屏、音频与重启均未真机验证。
-
-# v0.4.13 · 晨记
-
-自动化测试与签名检查输出
-
-```text
-21 schedule cases passed
-Backup streaming, password, corruption, truncation and version checks passed
-Delivery log retention, ordering and malformed data passed
-28 wake sequences passed
-History chain, snooze, timing, statuses, timezone and trial exclusion passed
-4 ramps and 100 snooze rounds passed
-19 trigger, recovery and allocation checks passed
-32 launch combinations and 5 notification names passed
-1000 random selections passed
-Challenge tests and 600 calibration rounds passed
-14 output cases passed
-No issues found! (ran in 2.3s)
-00:11 +36: All tests passed!
-Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
-package: name='app.miaomiaoling.alarm.stable' versionCode='24' versionName='0.4.13' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-ee125c3ea3ddc99d83ac77c137e73cb6aeee7e8766786756c9eb870116d733ac  build/app/outputs/flutter-apk/app-release.apk
-```
-
-无 ADB 设备。Flutter 页面使用测试数据，系统文件选择、真实覆盖升级、锁屏、音频与重启均未真机验证。
-
-# v0.4.12 · 声境
-
-自动化测试与签名检查输出
-
-```text
-21 schedule cases passed
-Backup streaming, password, corruption, truncation and version checks passed
-Delivery log retention, ordering and malformed data passed
-28 wake sequences passed
-History chain, snooze, timing, statuses, timezone and trial exclusion passed
-4 ramps and 100 snooze rounds passed
-19 trigger, recovery and allocation checks passed
-32 launch combinations and 5 notification names passed
-1000 random selections passed
-Challenge tests and 600 calibration rounds passed
-14 output cases passed
-No issues found! (ran in 6.8s)
-00:11 +35: All tests passed!
-Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
-package: name='app.miaomiaoling.alarm.stable' versionCode='23' versionName='0.4.12' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-f8148c4a2c953256022a7b1551992f64699e3973b50346c338ab8d7fce43d785  build/app/outputs/flutter-apk/app-release.apk
-```
-
-无 ADB 设备。Flutter 页面使用测试数据，系统文件选择、真实覆盖升级、锁屏、音频与重启均未真机验证。
-
-# v0.4.11 · 晨醒
-
-自动化测试与签名检查输出
-
-```text
-21 schedule cases passed
-Backup streaming, password, corruption, truncation and version checks passed
-Delivery log retention, ordering and malformed data passed
-28 wake sequences passed
-History chain, snooze, timing, statuses, timezone and trial exclusion passed
-4 ramps and 100 snooze rounds passed
-19 trigger, recovery and allocation checks passed
-32 launch combinations and 5 notification names passed
-1000 random selections passed
-Challenge tests and 600 calibration rounds passed
-14 output cases passed
-No issues found! (ran in 4.6s)
-00:12 +35: All tests passed!
-Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
-package: name='app.miaomiaoling.alarm.stable' versionCode='22' versionName='0.4.11' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-eae9a28854445de1e7217615f3043e728dad628137efbaee0d5fe2aad01a5029  build/app/outputs/flutter-apk/app-release.apk
-```
-
-无 ADB 设备。Flutter 页面使用测试数据，系统文件选择、真实覆盖升级、锁屏、音频与重启均未真机验证。
-
-# v0.4.10 · 灵动
-
-自动化测试与签名检查输出
-
-```text
-21 schedule cases passed
-Backup streaming, password, corruption, truncation and version checks passed
-Delivery log retention, ordering and malformed data passed
-28 wake sequences passed
-History chain, snooze, timing, statuses, timezone and trial exclusion passed
-4 ramps and 100 snooze rounds passed
-19 trigger, recovery and allocation checks passed
-32 launch combinations and 5 notification names passed
-1000 random selections passed
-Challenge tests and 600 calibration rounds passed
-14 output cases passed
-No issues found! (ran in 2.1s)
-00:11 +35: All tests passed!
-Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
-package: name='app.miaomiaoling.alarm.stable' versionCode='21' versionName='0.4.10' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-b631a9a176fc4f12f94fa0e2052e698958fd74f87256ea046c755fe9a6f4c916  build/app/outputs/flutter-apk/app-release.apk
-```
-
-无 ADB 设备。Flutter 页面使用测试数据，系统文件选择、真实覆盖升级、锁屏、音频与重启均未真机验证。
-
-# v0.4.9 · 焕新
-
-自动化测试与签名检查输出
-
-```text
-21 schedule cases passed
-Backup streaming, password, corruption, truncation and version checks passed
-Delivery log retention, ordering and malformed data passed
-28 wake sequences passed
-History chain, snooze, timing, statuses, timezone and trial exclusion passed
-4 ramps and 100 snooze rounds passed
-19 trigger, recovery and allocation checks passed
-32 launch combinations and 5 notification names passed
-1000 random selections passed
-Challenge tests and 600 calibration rounds passed
-14 output cases passed
-No issues found! (ran in 5.1s)
-00:31 +34: All tests passed!
-Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
-package: name='app.miaomiaoling.alarm.stable' versionCode='20' versionName='0.4.9' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-f9bf160bc5b1c1ca7a351b7292e7f6395c407fe96cab97fe341916b2948aa067  build/app/outputs/flutter-apk/app-release.apk
-```
-
-无 ADB 设备。Flutter 页面使用测试数据，系统文件选择、真实覆盖升级、锁屏、音频与重启均未真机验证。
-
-# v0.4.8 · 守护
-
-自动化测试与签名检查输出
-
-```text
-21 schedule cases passed
-Backup streaming, password, corruption, truncation and version checks passed
-Delivery log retention, ordering and malformed data passed
-28 wake sequences passed
-History chain, snooze, timing, statuses, timezone and trial exclusion passed
-4 ramps and 100 snooze rounds passed
-19 trigger, recovery and allocation checks passed
-32 launch combinations and 5 notification names passed
-1000 random selections passed
-Challenge tests and 600 calibration rounds passed
-14 output cases passed
-No issues found! (ran in 2.1s)
-00:11 +34: All tests passed!
-Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042
-package: name='app.miaomiaoling.alarm.stable' versionCode='19' versionName='0.4.8' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
-c8a79c90f1f0e712c6029a557b3b91780c4480587ba9cb22b59fbb9b33f486ca  build/app/outputs/flutter-apk/app-release.apk
-```
-
-无 ADB 设备。Flutter 页面使用测试数据，系统文件选择、真实覆盖升级、锁屏、音频与重启均未真机验证。
-
-# 喵喵铃 0.4.7 测试报告
-
-2026-12-17 · Android 18 号构建 · 基线 v0.4.6
-
-## 自动化结果
-
-- Flutter 静态分析未报告问题，33 项 Flutter 测试通过。旧版编辑后 skip 由 2099-01-05 变为空字符串，修复后保留。新增日期边界、异常行、旧任务、5000 条预约选择测试。
-- Java 通过 21 项排期、19 项触发恢复及编号检查、28 条唤醒流程、32 种启动组合、14 项音频输出策略，以及诊断、历史、渐强、贪睡、随机和校准测试。
-- 发行包通过长期证书、包名、版本、无 INTERNET 权限、ZIP 完整性、16 KB 对齐和老吴 MP3 逐字节检查。
-- APK SHA-256 为 31bc03568113134bea74792d106a2160095f7fa6bdcda241debb3c41f6a00ef7。
-- 运行命令为 sh tools/test.sh、flutter build apk --release --no-pub、bash tools/verify-release.sh 和 bash tools/build-smoke.sh。需设置 JSON_JAR 与 ANDROID_HOME。Java 编译仍有 API 弃用提示。
-
-## 未验证
-
-设备测试包已编译，ADB 设备列表为空。没有运行设备端插桩、真实升级、锁屏、重启、同分钟排队、音频焦点、蓝牙断连、视频解码及长时间待机测试。不可据此推断实际响铃成功率。验收步骤见 VERIFICATION.md。
+- seed、preserved 和 legacyBackup 全部通过。升级前后相同 id、时分、星期、开关、音调、贪睡、振动及下次预约时间一致。旧档可读取，合并无重复，删除样例后覆盖还原成功。
+- 首次构建副本漏掉 Flutter 自动生成的插件注册类。运行 flutter pub get 后重新编译，确认 classes.dex 包含注册类，以最终文件完整重跑覆盖升级和记录恢复。
+- 无 KVM 的软件模拟器启动较慢，早期启动系统组件曾出现无响应提示。最终包 am start -W 报告 Status ok、COLD、TotalTime 9789 ms。引导页单次内存快照 PSS 81,195 KiB、RSS 210,068 KiB。此为软件模拟数据，不能用来推断手机启动时间、峰值内存或续航。
+- 模拟器关闭宿主音频输出。播放状态通过 MediaPlayer.isPlaying() 检验，未验证扬声器实际响度、锁屏穿透或振动强度。
+- 正常挑战与紧急停止两次独立执行。两次的 schedule、snoozeLimit、ringServiceAndMedia、stop 均为 PASS。正常流程验证答错不能通过、答对后结束，singleTask 为 PASS。紧急流程验证二次确认和停止，emergency 为 PASS。测试进程首次观察到响铃服务的时间差分别为 +1,731 ms 和 +840 ms，含每 700 ms 采样以及软件模拟开销，并非精确的底层投递延迟。

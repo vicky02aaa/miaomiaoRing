@@ -29,6 +29,12 @@ public class SessionRulesTest {
                 count++;
             }
         }
+        for(int level=0;level<3;level++){
+            WakeSession fallback=new WakeSession(new JSONObject().put("tasks",new JSONArray().put(new JSONObject().put("kind","shake").put("level",level))));
+            fallback.switchToMath();
+            if(!"math".equals(fallback.active.kind)||fallback.active.level!=level||!fallback.alternative||fallback.completed())throw new AssertionError();
+        }
+        System.out.println("3 sensor fallback levels passed");
         System.out.println(count+" wake sequences passed");
     }
 }

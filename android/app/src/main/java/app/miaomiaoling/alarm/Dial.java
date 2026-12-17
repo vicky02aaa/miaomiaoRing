@@ -39,12 +39,14 @@ final class Dial extends View {
         invalidate();
         listener.scored(result);
     }
+    private long eventTime;
     @Override public boolean onTouchEvent(MotionEvent e){
-        if(e.getActionMasked()==MotionEvent.ACTION_DOWN)hit(e.getEventTime());
+        if(e.getActionMasked()==MotionEvent.ACTION_DOWN){eventTime=e.getEventTime();performClick();}
         return true;
     }
     @Override public boolean performClick(){
-        super.performClick();hit(SystemClock.uptimeMillis());return true;
+        long when=eventTime;eventTime=0;
+        super.performClick();hit(when==0?SystemClock.uptimeMillis():when);return true;
     }
     private void arc(Canvas c,float from,float sweep,int color,float width){
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);p.setColor(color);

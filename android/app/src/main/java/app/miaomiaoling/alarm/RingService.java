@@ -39,8 +39,8 @@ public final class RingService extends Service {
     }
     // 保存正在响铃的快照与截止点。低内存回收后只恢复剩余时间。
     private void remember(){
-        book.store.edit().putString("active",current.toString()).putLong("until",until)
-            .putBoolean("seen",seen).putString("waiting",new JSONArray(queue).toString()).commit();
+        if(!book.store.edit().putString("active",current.toString()).putLong("until",until)
+            .putBoolean("seen",seen).putString("waiting",new JSONArray(queue).toString()).commit())Log.w("Meow","无法持久化响铃状态");
     }
     private void recover(){
         long end=book.store.getLong("until",0);
@@ -53,7 +53,7 @@ public final class RingService extends Service {
                     JSONArray pending=new JSONArray(book.store.getString("waiting","[]"));
                     for(int i=0;i<pending.length();i++)HistoryStore.mark(book,pending.getJSONObject(i),"interrupted",now,null);
                 }catch(JSONException ignored){}
-                book.store.edit().remove("active").remove("waiting").remove("until").remove("seen").commit();
+                if(!book.store.edit().remove("active").remove("waiting").remove("until").remove("seen").commit())Log.w("Meow","无法持久化响铃状态");
             }
             return;
         }
@@ -135,6 +135,12 @@ public final class RingService extends Service {
         current=a;until=end;seen=viewed||MainActivity.resumed!=null||screen!=null&&screen.visible();
         remember();
         session=new WakeSession(a);
+        if(session.randomized&&session.active!=null){
+            java.util.Random rng=new java.util.Random();
+            session.played=Challenge.different(book.store.getString("lastGame",""),rng);
+            session.active=new Challenge(session.played,session.active.level,rng);
+            book.store.edit().putString("lastGame",session.played).apply();
+        }
         HistoryStore.mark(book,a,"ringing",System.currentTimeMillis(),session.played);
         token=UUID.randomUUID().toString();
         boolean tasks=session.size()>0;
@@ -218,7 +224,7 @@ public final class RingService extends Service {
         }
         if("timeout".equals(result))book.log("响铃超时结束",current.optLong("at"));
         HistoryStore.mark(book,current,result,System.currentTimeMillis(),session==null?null:session.played);
-        book.store.edit().remove("active").remove("until").remove("waiting").remove("seen").commit();
+        if(!book.store.edit().remove("active").remove("until").remove("waiting").remove("seen").commit())Log.w("Meow","无法持久化响铃状态");
         quiet();
         if(!queue.isEmpty()) { begin(queue.remove()); return; }
         if(won&&screen!=null){RingActivity winner=screen;screen=null;winner.celebrate();}

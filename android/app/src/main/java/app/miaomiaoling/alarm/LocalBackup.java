@@ -12,7 +12,7 @@ import org.json.*;
 
 // 用户选择的文档只在导出或预览时打开。实际恢复使用已验证的私有暂存副本。
 final class LocalBackup {
-    static final String[] OPTIONS={"theme","cat","garden","motion","petSound","fade","hidePower","pin","autoOpen"};
+    static final String[] OPTIONS={"theme","cat","garden","motion","petSound","fade","hidePower","pin","autoOpen","gain","soonest"};
     final AlarmBook b;
     JSONObject staged;
     final Map<Integer,Integer> duplicates=new HashMap<>();
@@ -34,7 +34,7 @@ final class LocalBackup {
         for(Iterator<String> it=sounds.keys();it.hasNext();)bytes+=Sounds.file(b.app,Integer.parseInt(it.next())).length();
         try(HistoryStore h=new HistoryStore(b.app);Cursor c=h.getReadableDatabase().rawQuery("SELECT COUNT(*) FROM events",null)){
             c.moveToFirst();
-            return new JSONObject().put("localTime",local().lastModified()).put("alarms",b.all().stream().filter(a->a.optInt("id")>0).count())
+            return new JSONObject().put("external",BackupFolder.enabled(b)).put("localTime",local().lastModified()).put("alarms",b.all().stream().filter(a->a.optInt("id")>0).count())
                 .put("sounds",sounds.length()).put("history",c.getInt(0)).put("bytes",bytes);
         }
     }
@@ -84,7 +84,9 @@ final class LocalBackup {
         }
         JSONObject opts=root.getJSONObject("options");
         for(String k:OPTIONS)if(opts.has(k)){
-            if(k.matches("cat|garden|theme")){
+            if("gain".equals(k)){
+                if(!(opts.get(k) instanceof Integer)||!java.util.Arrays.asList(25,50,75,100).contains(opts.getInt(k)))throw new IOException();
+            }else if(k.matches("cat|garden|theme")){
                 if(!(opts.get(k) instanceof Integer)||opts.getInt(k)<0||opts.getInt(k)>(k.equals("cat")?5:2))throw new IOException();
             }else if(!(opts.get(k) instanceof Boolean))throw new IOException();
         }
@@ -122,7 +124,8 @@ final class LocalBackup {
                     }
                 }
                 if(uri==null){
-                    VerifiedBackup.publish(temp,local(),password);
+                    if(BackupFolder.enabled(b))new BackupFolder(b).publish(temp,password);
+                    else VerifiedBackup.publish(temp,local(),password);
                     return "{}";
                 }
                 try(InputStream in=new FileInputStream(temp);OutputStream out=resolver.openOutputStream(uri,"wt")){
@@ -130,6 +133,7 @@ final class LocalBackup {
                 }
                 return "{}";
             }
+            if(uri==null&&BackupFolder.enabled(b))uri=new BackupFolder(b).read();
             try(InputStream in=uri==null?new FileInputStream(local()):resolver.openInputStream(uri);OutputStream out=new FileOutputStream(temp)){
                 BackupCodec.transfer(in,out,password,false);
             }
@@ -228,7 +232,8 @@ final class LocalBackup {
                 else if(v instanceof Long)edit.putLong(k,(Long)v);
                 else if(v instanceof Boolean)edit.putBoolean(k,(Boolean)v);
             }
-            edit.commit();for(File f:added)f.delete();b.restore(false);discard();throw e;
+            if(!edit.commit())e.addSuppressed(new IOException("回滚偏好写入失败"));
+            for(File f:added)f.delete();b.restore(false);discard();throw e;
         }
         if(replace)for(String k:before.keySet())if(k.matches("sound[0-9]+"))Sounds.file(b.app,Integer.parseInt(k.substring(5))).delete();
         discard();

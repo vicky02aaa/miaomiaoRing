@@ -23,7 +23,7 @@ const tones = {
   -15: '猫猫斗嘴（原创）',
   -16: '喵语碎碎念（原创）',
   -17: '猫咪早会（原创）',
-  -18: '老吴 · 内个内个猫（原版）',
+  -18: '猫步晨曲 · 木琴',
   2: '系统闹钟铃声',
 };
 const week = ['一', '二', '三', '四', '五', '六', '日'];
@@ -235,6 +235,9 @@ void tip(String text) {
 
 // 原生层持有唯一的闹钟记录，界面只显示系统编排成功后的结果。
 class Book extends ChangeNotifier {
+  bool soonest = false;
+  int gain = 100;
+  Set<int> failedIds = {};
   static const bridge = MethodChannel('meow/alarms');
   String versionName = "";
   Set<int> stars = {};
@@ -305,6 +308,9 @@ class Book extends ChangeNotifier {
       if (method == 'preview' || method == 'quiet' || method == 'pet')
         return true;
       final r = jsonDecode(raw!);
+      soonest = r['soonest'] ?? false;
+      gain = r['gain'] ?? 100;
+      failedIds = Set<int>.from(r['failedIds'] ?? []);
       sounds = {
         for (final e in (r['sounds'] ?? {}).entries)
           int.parse(e.key): e.value as String,

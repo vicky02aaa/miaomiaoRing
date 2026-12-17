@@ -303,7 +303,7 @@ public class RingActivity extends Activity implements SensorEventListener {
                 int ms=(int)(SystemClock.uptimeMillis()-start);
                 bar.setProgress(ms);
                 if(ms>=bar.getMax()){down=false;advance();return;}
-                button.setText("再坚持 "+((bar.getMax()-ms+999)/1000)+" 秒");
+                button.setText(getString(R.string.hold_remaining,(bar.getMax()-ms+999)/1000));
                 ui.postDelayed(this,40);
             }
             public boolean onTouch(View v,MotionEvent e){
@@ -354,7 +354,7 @@ public class RingActivity extends Activity implements SensorEventListener {
                 react(points>0);
                 ch.count=Math.min(ch.total,ch.count+points);
                 hint.setText(points==2?"完美校准  +2":points==1?"普通校准  +1":"校准失败 · 本轮重试");
-                counter.setText("积分 "+ch.count+" / "+ch.total);
+                counter.setText(getString(R.string.dial_points,ch.count,ch.total));
                 ui.postDelayed(()->{
                     if(!current()||dial==null||ch!=session.active)return;
                     if(ch.done())advance();
@@ -362,19 +362,24 @@ public class RingActivity extends Activity implements SensorEventListener {
                 },790);
             });
             holder.addView(dial,new LinearLayout.LayoutParams(-1,dp(222)));
-            counter.setText("积分 "+ch.count+" / "+ch.total);
+            counter.setText(getString(R.string.dial_points,ch.count,ch.total));
             if(ch.done())ui.post(()->{if(current()&&ch==session.active)advance();});
             else dial.next();
         }else{
             Sensor sensor=sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-            if(sensor==null || !sensors.registerListener(this,sensor,SensorManager.SENSOR_DELAY_GAME))
-                hint.setText("未检测到加速度传感器");
+            boolean available=false;
+            try{available=sensor!=null&&sensors.registerListener(this,sensor,SensorManager.SENSOR_DELAY_GAME);}
+            catch(RuntimeException ignored){}
+            if(!available){
+                ui.post(()->{if(current()&&session.active==ch){session.switchToMath();draw();hint.setText("传感器不可用，已切换计算题");}});
+            }
             add(holder,action("不方便操作？改做计算题",card,accent,v->{
                 if(current() && ch==session.active){session.switchToMath();draw();}
             }),9);
         }
         add(holder,counter,13);
     }
+    private long lastChoice=-1000;
     private void grid(LinearLayout holder,int n,Challenge ch){
         boolean fish=ch.kind.equals("fish"),memory=ch.kind.equals("memory");
         showing=memory;
@@ -387,6 +392,9 @@ public class RingActivity extends Activity implements SensorEventListener {
                 String name=fish?(i==ch.fish?"🐟":"🐾"):memory?String.valueOf(i+1):String.valueOf(value);
                 TextView cell=cells[i]=action(name,card,ink,v->{
                     if(!current() || showing || ch!=session.active || !resumed)return;
+                    long now=android.os.SystemClock.elapsedRealtime();
+                    if(now-lastChoice<160)return;
+                    lastChoice=now;
                     boolean right=ch.press(value);
                     if(ch.done()){advance();return;}
                     if(memory && right){react(true);bg(v,PEACH,18);((TextView)v).setTextColor(RED);
@@ -410,7 +418,7 @@ public class RingActivity extends Activity implements SensorEventListener {
                 final int pos=i+1;
                 ui.postDelayed(()->{
                     bg(cell,RED,18);cell.setTextColor(Color.WHITE);
-                    counter.setText("第 "+pos+" 步  ·  "+cell.getText()+" 号");
+                    counter.setText(getString(R.string.memory_step,pos,cell.getText()));
                 },delay);
                 ui.postDelayed(()->{bg(cell,card,18);cell.setTextColor(ink);},delay+pace-170);
                 delay+=pace;

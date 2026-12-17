@@ -13,7 +13,7 @@ final class Player {
         .setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     // 新内置铃声使用负编号，避免占用已导入文件的编号。
     private static final int[] EXTRA={R.raw.cloud,R.raw.bamboo,R.raw.orbit,R.raw.tea,
-        R.raw.crystal,R.raw.pixel,R.raw.sunny,R.raw.signal,R.raw.mew0,R.raw.mew1,R.raw.mew2,R.raw.mew3,R.raw.mew4,R.raw.mew5,R.raw.chatcat,R.raw.muttercat,R.raw.meetingcat,R.raw.laowu};
+        R.raw.crystal,R.raw.pixel,R.raw.sunny,R.raw.signal,R.raw.mew0,R.raw.mew1,R.raw.mew2,R.raw.mew3,R.raw.mew4,R.raw.mew5,R.raw.chatcat,R.raw.muttercat,R.raw.meetingcat,R.raw.morning};
     private MediaPlayer player;
     private int rampSeconds=30, previewMs=5000;
     void ramp(int seconds){rampSeconds=RiseRules.ramp(seconds);}
@@ -23,6 +23,7 @@ final class Player {
     private BroadcastReceiver noisy;
     private static final AudioAttributes MEDIA=new AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
+    private float gain(){return app.createDeviceProtectedStorageContext().getSharedPreferences("alarms_v1",Context.MODE_PRIVATE).getInt("gain",100)/100f;}
     private int route(MediaPlayer mp){
         try{
             AudioDeviceInfo d;
@@ -30,7 +31,7 @@ final class Player {
                 java.util.List<AudioDeviceInfo> devices=mp.getRoutedDevices();
                 if(devices.size()!=1)return -1;
                 d=devices.get(0);
-            }else d=mp.getRoutedDevice();
+            }else if(Build.VERSION.SDK_INT>=28)d=mp.getRoutedDevice();else return -1;
             return d!=null&&OutputPolicy.accept(d.getType())?d.getId():-1;
         }catch(RuntimeException ignored){return -1;}
     }
@@ -47,11 +48,12 @@ final class Player {
             if(id<0||app.getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_MUSIC)==0){
                 silent(loop);return;
             }
-            mp.addOnRoutingChangedListener((AudioRouting.OnRoutingChangedListener)r->{
+            if(Build.VERSION.SDK_INT>=28)mp.addOnRoutingChangedListener((AudioRouting.OnRoutingChangedListener)r->{
                 if(player==mp&&route(mp)!=id)silent(loop);
             },timer);
         }
-        float start=fade?.12f:1f;
+        final float scale=gain();
+        float start=(fade?.12f:1f)*scale;
         mp.setVolume(start,start);
         if(fade){
             final long startAt=SystemClock.elapsedRealtime();
@@ -59,7 +61,7 @@ final class Player {
                 public void run(){
                     if(player!=mp)return;
                     long elapsed=SystemClock.elapsedRealtime()-startAt;
-                    float gain=RiseRules.gain(elapsed,rampSeconds);
+                    float gain=RiseRules.gain(elapsed,rampSeconds)*scale;
                     mp.setVolume(gain,gain);
                     if(elapsed<rampSeconds*1000L)timer.postDelayed(this,200);
                 }
@@ -68,6 +70,7 @@ final class Player {
         if(!loop)timer.postDelayed(this::stop,previewMs);
     }
     void play(int tone,boolean loop,boolean fade,boolean phones) {
+        if(phones&&Build.VERSION.SDK_INT<28){silent(loop);return;}
         previewMs=tone<=-15&&tone>=-17?24000:5000;
         stop();
         try {
@@ -96,7 +99,7 @@ final class Player {
                 timer.removeCallbacks(deadline);
                 try {
                     if(phones)mp.setVolume(0,0);
-                    else if(fade)mp.setVolume(.12f,.12f);
+                    else {float initial=(fade?.12f:1f)*gain();mp.setVolume(initial,initial);}
                     mp.start();
                     if(phones)timer.postDelayed(()->{
                         try{begin(mp,true,loop,fade);}
@@ -114,6 +117,7 @@ final class Player {
     private void fallback(int tone,boolean loop,boolean fade,boolean phones) {
         if(loop)new AlarmBook(app).log("铃声播放失败，尝试备用提醒",0);
         stop();
+        if(!loop&&tone!=0)Toast.makeText(app,"铃声不可用，改用晨光琴音",Toast.LENGTH_SHORT).show();
         if(tone!=0) play(0,loop,fade,phones);
         else if(loop) RingService.vibrate(app);
     }

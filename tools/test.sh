@@ -31,5 +31,8 @@ if test -f "$api"; then
   javac -encoding UTF-8 -cp "$api" -d "$out" "$j/OutputPolicy.java" test/OutputTest.java
   java -cp "$out" app.miaomiaoling.alarm.OutputTest
 fi
+javac -cp "$out" -d "$out" "$j/BackupSwap.java" test/BackupSwapTest.java test/StressTest.java
+java -cp "$out" app.miaomiaoling.alarm.BackupSwapTest
+java -cp "$out" app.miaomiaoling.alarm.StressTest
 flutter analyze --no-pub
 flutter test --no-pub --reporter expanded

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 import 'model.dart';
+import 'manage.dart';
 import 'tasks.dart';
 
 class Editor extends StatefulWidget {
@@ -152,6 +153,25 @@ class _EditorState extends State<Editor> {
     if (!await widget.book.allowed(context) || !mounted || busy) return;
     setState(() => busy = true);
     final a = makeAlarm(tasks);
+    if (widget.book.alarms.any(
+      (b) =>
+          a.id != b.id &&
+          b.enabled &&
+          a.time == b.time &&
+          a.mode == b.mode &&
+          (a.mode == 'date' ? a.date == b.date : a.days == b.days),
+    )) {
+      final yes = await confirmAction(
+        context,
+        '同一时间已有闹钟',
+        '已有相同日期规则的 ${a.time} 闹钟，仍要保存吗？',
+      );
+      if (!mounted) return;
+      if (!yes) {
+        setState(() => busy = false);
+        return;
+      }
+    }
     final ok = await widget.book.run('save', a.encode());
     if (!mounted) return;
     if (ok) {

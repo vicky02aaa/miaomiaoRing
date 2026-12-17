@@ -1,0 +1,5 @@
+<resources>
+    <string name="hold_remaining">再坚持 %1$d 秒</string>
+    <string name="dial_points">积分 %1$d / %2$d</string>
+    <string name="memory_step">第 %1$d 步  ·  %2$s 号</string>
+</resources>

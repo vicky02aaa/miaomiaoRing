@@ -19,7 +19,8 @@ for name in paths:
     if name.lower().endswith(bad):sys.exit('仓库存在私密或构建文件 '+name)
 with zipfile.ZipFile(sys.argv[1]) as z:
     if z.testzip():sys.exit('APK 校验失败')
-    mp3=pathlib.Path('android/app/src/main/res/raw/laowu.mp3').read_bytes()
-    if not any(z.read(n)==mp3 for n in z.namelist() if n.endswith('.mp3')):sys.exit('铃声不一致')
+    from collections import Counter
+    wavs=list(pathlib.Path("android/app/src/main/res/raw").glob("*.wav"))
+    if not wavs or any(n.endswith(".mp3") for n in z.namelist()) or Counter(p.read_bytes() for p in wavs)!=Counter(z.read(n) for n in z.namelist() if n.endswith(".wav")):sys.exit("音频校验失败")
 PY
 sha256sum "$apk"

@@ -39,7 +39,7 @@ final class WakeSession {
         played=active.kind;
     }
     void switchToMath(){
-        active=new Challenge("math",1,random);
+        active=new Challenge("math",active==null?1:active.level,random);
         alternative=true;played=active.kind;
     }
     void advance(){

@@ -22,6 +22,8 @@ void main() {
     final k = await mountScreen(t, BackupPage(Book()));
     await t.pumpAndSettle();
     await captureScreen(t, k, 'backup048');
+    await t.ensureVisible(find.text('选择备份并预览'));
+    await t.pumpAndSettle();
     await t.tap(find.text('选择备份并预览'));
     await t.pumpAndSettle();
     expect(find.text('备份校验通过'), findsOneWidget);

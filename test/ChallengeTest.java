@@ -8,6 +8,9 @@ public final class ChallengeTest {
     }
     public static void main(String[] args)throws Exception{
         Random random=new Random(17);
+        Random draws=new Random(50);String prev="";
+        for(int i=0;i<10000;i++){String value=Challenge.different(prev,draws);check(!prev.equals(value),"连续重复");prev=value;}
+        System.out.println("10000 nonrepeating draws passed");
         Set<String> pool=new HashSet<>();
         for(int i=0;i<1000;i++){
             Challenge game=new Challenge("random",i%3,random);

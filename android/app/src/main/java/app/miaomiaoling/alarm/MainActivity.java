@@ -74,6 +74,7 @@ public final class MainActivity extends FlutterActivity {
         boolean ours=next!=null && next.getShowIntent()!=null &&
             getPackageName().equals(next.getShowIntent().getCreatorPackage());
         return new JSONObject()
+            .put("soonest",book.store.getBoolean("soonest",false)).put("gain",book.store.getInt("gain",100))
             .put("intro",book.store.getBoolean("intro",false))
             .put("guided",book.store.getBoolean("guided",false))
             .put("startup",book.store.getString("startup",""))
@@ -113,9 +114,20 @@ public final class MainActivity extends FlutterActivity {
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,pkg));
         }
     }
+    private void idleForChange(){
+        if(document!=null||importResult!=null||RingService.live!=null)
+            throw new IllegalArgumentException("正在响铃或处理文件，请稍后重试");
+    }
     private void handle(MethodCall call,MethodChannel.Result result) {
         try {
             switch(call.method) {
+                case "chooseTree":
+                    idleForChange();
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                        .putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),703);
+                    document=result;return;
+                case "forgetTree":idleForChange();BackupFolder.forget(book);result.success("{}");return;
                 case "backupInfo": result.success(backup.info().toString());return;
                 case "discardBackup": if(document==null)backup.discard();result.success(null);return;
                 case "restoreBackup":
@@ -126,7 +138,8 @@ public final class MainActivity extends FlutterActivity {
                 case "loadDefault": {
                     if(document!=null||importResult!=null){result.error("busy","文件处理中",null);return;}
                     boolean writing=call.method.equals("saveDefault");
-                    if(!writing&&!backup.local().isFile()){result.error("empty","暂无默认备份，可从文件导入。",null);return;}
+                    if(!writing&&!BackupFolder.enabled(book)&&!backup.local().isFile()){result.error("empty","暂无默认备份，可从文件导入。",null);return;}
+                    boolean external=BackupFolder.enabled(book);
                     String secret=call.argument("password");
                     boolean music=Boolean.TRUE.equals(call.argument("audio"));
                     document=result;
@@ -135,7 +148,7 @@ public final class MainActivity extends FlutterActivity {
                             String value=backup.process(null,writing,music,secret);
                             runOnUiThread(()->{document=null;if(isDestroyed())backup.discard();else result.success(value);});
                         }catch(Exception error){
-                            runOnUiThread(()->{document=null;if(!isDestroyed())result.error("backup",writing?"导出未完成，原备份仍保留。请检查可用空间和响铃状态。":"读取失败，请检查备份密码和文件。",null);});
+                            runOnUiThread(()->{document=null;if(!isDestroyed())result.error("backup",external?"请检查目录授权、备份文件、密码和剩余空间。可关闭后重新授权。":writing?"导出未完成，原备份仍保留。请检查可用空间和响铃状态。":"读取失败，请检查备份密码和文件。",null);});
                         }
                     }).start();
                     return;
@@ -154,6 +167,43 @@ public final class MainActivity extends FlutterActivity {
                     try(HistoryStore h=new HistoryStore(this)){result.success(h.month((String)call.arguments).toString());}
                     return;
                 case "state": break;
+                case "sort":book.store.edit().putBoolean("soonest",(boolean)call.arguments).apply();break;
+                case "gain":
+                    int gain=(int)call.arguments;
+                    if(gain<25||gain>100||gain%25!=0)throw new IllegalArgumentException("音量不正确");
+                    preview.stop();book.store.edit().putInt("gain",gain).apply();break;
+                case "manage": {
+                    idleForChange();
+                    String action=call.argument("action");
+                    java.util.List<Integer> ids=call.argument("ids");
+                    JSONArray failed=new JSONArray();
+                    // 每条独立登记，部分失败时只保留未完成的选择。
+                    for(int id:ids)try{
+                        JSONObject a=book.get(id);
+                        if(id<=0||a==null||a.optBoolean("snoozing"))throw new IllegalStateException();
+                        if("delete".equals(action))book.remove(id);
+                        else if("on".equals(action)||"off".equals(action)){
+                            boolean enable="on".equals(action);
+                            if(enable!=a.getBoolean("enabled"))book.save(a.put("enabled",enable));
+                        }else throw new IllegalArgumentException();
+                    }catch(Exception error){failed.put(id);}
+                    result.success(new JSONObject(state()).put("failedIds",failed).toString());return;
+                }
+                case "clearHistory":
+                    idleForChange();
+                    try(HistoryStore history=new HistoryStore(this)){history.getWritableDatabase().delete("events",null,null);}break;
+                case "resetPrefs": {
+                    idleForChange();
+                    if(book.store.getBoolean("hideCard",false)&&!hideCard(false))throw new IllegalStateException();
+                    BackupFolder.forget(book);
+                    SharedPreferences.Editor edit=book.store.edit();
+                    for(String key:new String[]{"soonest","gain","cat","garden","theme","motion","fade","petSound","stars","hidePower","hideCard","pin","autoOpen"})edit.remove(key);
+                    edit.apply();break;
+                }
+                case "wipe":
+                    idleForChange();
+                    if(!getSystemService(ActivityManager.class).clearApplicationUserData())throw new IllegalStateException();
+                    result.success(state());return;
                 case "save": book.save(new JSONObject((String)call.arguments));break;
                 case "skip": book.skip((int)call.arguments,false);break;
                 case "undoSkip": book.skip((int)call.arguments,true);break;
@@ -184,6 +234,7 @@ public final class MainActivity extends FlutterActivity {
                     book.store.edit().putBoolean("petSound",(boolean)call.arguments).apply();
                     if(!(boolean)call.arguments)pet.stop();break;
                 case "preview":
+                    if(RingService.live!=null)throw new IllegalArgumentException("响铃期间无法试听");
                     pet.stop();
                     JSONObject sample=new JSONObject((String)call.arguments);
                     preview.play(sample.optInt("tone"),false,false,sample.optBoolean("phones"));break;
@@ -238,6 +289,13 @@ public final class MainActivity extends FlutterActivity {
     }
     @Override protected void onActivityResult(int code,int status,Intent data){
         super.onActivityResult(code,status,data);
+        if(code==703&&document!=null){
+            MethodChannel.Result reply=document;document=null;
+            if(status!=RESULT_OK||data==null||data.getData()==null){reply.success(null);return;}
+            try{BackupFolder.select(book,data.getData());reply.success("{}");}
+            catch(Exception e){reply.error("tree","请选择本机可读写的公共文件夹",null);}
+            return;
+        }
         if((code==701||code==702)&&document!=null){
             MethodChannel.Result reply=document;
             String pass=password;password="";

@@ -53,9 +53,9 @@ void main() {
     );
     await t.tap(find.text('铃声'));
     await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField).last, '老吴');
+    await t.enterText(find.byType(TextField).last, '猫步晨曲');
     await t.pumpAndSettle();
-    expect(find.textContaining('老吴'), findsWidgets);
+    expect(find.textContaining('猫步晨曲'), findsWidgets);
     await captureScreen(t, k, 'sound0412');
   });
 }

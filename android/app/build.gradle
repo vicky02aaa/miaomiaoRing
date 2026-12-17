@@ -4,7 +4,7 @@ plugins {
 }
 def signing = new Properties()
 def keyFile = rootProject.file('key.properties')
-if (keyFile.exists()) keyFile.withInputStream { signing.load(it) }
+if (keyFile.exists()) keyFile.withReader('UTF-8') { signing.load(it) }
 android {
     namespace "app.miaomiaoling.alarm"
     compileSdk 36

@@ -81,6 +81,12 @@ public final class AlarmSmoke extends Instrumentation {
             expect(q.kind.equals("math"),"第一关");
             for(int x:q.options) if(x!=q.answer){click(a,String.valueOf(x));break;}
             expect(w.step==0 && w.active.count==0,"错题未通过");
+            return null;
+        });
+        SystemClock.sleep(300);
+        main(()->{
+            WakeSession w=RingService.live.session;
+            Challenge q=w.active;
             click(a,String.valueOf(q.answer));
             expect(w.completed(),"全部完成");
             return null;

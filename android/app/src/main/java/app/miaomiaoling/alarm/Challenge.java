@@ -9,6 +9,11 @@ final class Challenge {
     static String choose(String kind,Random random){
         return "random".equals(kind)?GAMES[random.nextInt(GAMES.length)]:kind;
     }
+    static String different(String previous,Random r){
+        int n=r.nextInt(GAMES.length);
+        if(GAMES[n].equals(previous))n=(n+1+r.nextInt(GAMES.length-1))%GAMES.length;
+        return GAMES[n];
+    }
     final String kind;
     final int level, total;
     final int[] pattern;

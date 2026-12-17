@@ -1,4 +1,5 @@
 import 'guide.dart';
+import 'manage.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -297,7 +298,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   }
 
-  bool soonest = false;
+  bool get soonest => book.soonest;
   Future<void> nap() async {
     final minutes = await showModalBottomSheet<int>(
       context: context,
@@ -673,7 +674,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(3, 15, 0, 7),
-                        child: Row(
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          alignment: WrapAlignment.spaceBetween,
                           children: [
                             const Text(
                               '我的闹钟',
@@ -689,10 +692,19 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                   soonest ? Icons.schedule : Icons.sort_rounded,
                                   size: 20,
                                 ),
-                                onPressed: () =>
-                                    setState(() => soonest = !soonest),
+                                onPressed: () => book.run('sort', !soonest),
                               ),
-                            const Spacer(),
+                            if (book.alarms.isNotEmpty)
+                              IconButton(
+                                tooltip: '批量管理',
+                                icon: const Icon(Icons.checklist_rounded),
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => Manage(book),
+                                  ),
+                                ),
+                              ),
                             TextButton.icon(
                               onPressed: test,
                               icon: Icon(
@@ -875,6 +887,18 @@ class Preferences extends StatelessWidget {
               ]),
               title('响铃与唤醒'),
               block([
+                ListTile(
+                  title: const Text('应用响铃音量'),
+                  subtitle: const Text('按系统通道音量的比例播放，试听同步生效'),
+                  trailing: DropdownButton<int>(
+                    value: book.gain,
+                    items: [
+                      for (final n in [25, 50, 75, 100])
+                        DropdownMenuItem(value: n, child: Text('$n%')),
+                    ],
+                    onChanged: (v) => book.run('gain', v),
+                  ),
+                ),
                 SwitchListTile(
                   secondary: const Icon(Icons.graphic_eq_rounded),
                   value: book.fade,
@@ -887,19 +911,6 @@ class Preferences extends StatelessWidget {
                   title: const Text('系统闹钟音量'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => book.run('volume'),
-                ),
-              ]),
-              title('数据与隐私'),
-              block([
-                ListTile(
-                  leading: const Icon(Icons.folder_copy_outlined),
-                  title: const Text('备份与恢复'),
-                  subtitle: const Text('本地文件、密码保护、恢复预览'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => BackupPage(book)),
-                  ),
                 ),
               ]),
               title('权限与后台 · 响铃检查'),
@@ -970,18 +981,25 @@ class Preferences extends StatelessWidget {
                   ),
                 ),
               ),
-              title('隐私与数据'),
+              title('数据与隐私'),
               block([
-                const ListTile(
-                  leading: Icon(Icons.lock_outline),
-                  title: Text('仅保存在本机'),
-                  subtitle: Text('无需账号，不联网，无广告、数据统计或云同步。闹钟、历史和偏好仅在设备内保存。'),
+                ListTile(
+                  leading: const Icon(Icons.shield_outlined),
+                  title: const Text('隐私与数据管理'),
+                  subtitle: const Text('权限用途、开源许可与清除数据'),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => Privacy(book)),
+                  ),
                 ),
-                const ListTile(
-                  leading: Icon(Icons.folder_open_outlined),
-                  title: Text('本地音频'),
-                  subtitle: Text(
-                    '只读取你主动选择的音频或视频，视频只保留音轨，不扫描相册或其他文件。卸载或清除数据会删除应用内记录。',
+                ListTile(
+                  leading: const Icon(Icons.folder_copy_outlined),
+                  title: const Text('备份与恢复'),
+                  subtitle: const Text('本地文件、密码保护、恢复预览'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => BackupPage(book)),
                   ),
                 ),
               ]),
@@ -1325,7 +1343,7 @@ class _TutorialState extends State<Tutorial> {
     (
       Icons.folder_outlined,
       '备份与恢复',
-      '在设置的「数据与隐私」中打开「备份与恢复」。默认备份只保留最近一份。换机或卸载前先另存文件，恢复前核对预览。',
+      '在设置的「数据与隐私」中打开「备份与恢复」。每个位置只保留最近一份。卸载前可授权公共目录并手动导出，重装后重新授权再导入，恢复前核对预览。',
     ),
     (
       Icons.checklist_rounded,

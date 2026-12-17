@@ -27,7 +27,7 @@ final class Sounds {
         if(RingService.live!=null)throw new IOException("请在响铃结束后再删除");
         File f=file(b.app,id);
         if(f.exists()&&!f.delete())throw new IOException("删除失败");
-        b.store.edit().remove("sound"+id).commit();
+        if(!b.store.edit().remove("sound"+id).commit())throw new IOException("无法更新音频列表");
     }
     static synchronized int add(AlarmBook b,Uri uri)throws Exception{
         ContentResolver cr=b.app.getContentResolver();
@@ -50,7 +50,7 @@ final class Sounds {
             try{
                 p.setDataSource(f.getAbsolutePath());p.prepare();
                 boolean audio=false;
-                for(MediaPlayer.TrackInfo t:p.getTrackInfo())if(t.getTrackType()==2)audio=true;
+                for(MediaPlayer.TrackInfo t:p.getTrackInfo())if(t.getTrackType()==MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_AUDIO)audio=true;
                 if(!audio||p.getDuration()<=0)throw new IOException();
             }finally{p.release();}
             ok=b.store.edit().putInt("lastSound",id).putString("sound"+id,name).commit();

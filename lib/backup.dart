@@ -90,7 +90,12 @@ class _BackupState extends State<BackupPage> {
           preview = jsonDecode(raw);
           replace = false;
         } else {
-          if (method == 'saveDefault') {
+          if (method == 'chooseTree' || method == 'forgetTree') {
+            await refresh();
+            message = method == 'chooseTree'
+                ? '已授权，可以自动导入或导出'
+                : '已切回应用内备份，公共文件未删除';
+          } else if (method == 'saveDefault') {
             await refresh();
             message = '已校验并保存默认备份';
           } else {
@@ -211,14 +216,29 @@ class _BackupState extends State<BackupPage> {
                 icon: const Icon(Icons.restore_rounded),
                 label: const Text('自动导入默认备份'),
               ),
-              Text(
-                (info?['localTime'] ?? 0) > 0
-                    ? '最近备份  ${DateTime.fromMillisecondsSinceEpoch(info!['localTime']).toString().substring(0, 16)}'
-                    : '暂无默认备份',
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('使用公共目录'),
+                subtitle: const Text('仅在手动导出或导入时访问。卸载重装后，重新选择原目录即可查找备份。'),
+                value: info?['external'] == true,
+                onChanged: busy
+                    ? null
+                    : (v) => run(v ? 'chooseTree' : 'forgetTree'),
               ),
-              const Text(
-                '默认保存在本机应用内 latest.mlb。新备份校验后覆盖上一份。自动导入会先预览，确认后才写入。卸载或清除数据会删除默认备份，换机请先另存文件。',
-              ),
+              if (info?['external'] == true)
+                const Text(
+                  '当前使用所选目录中的 MiaomiaoRing.mlb。导出会校验并替换同名备份。重新安装后请先导入，避免覆盖。关闭此项可使用应用内备份。',
+                )
+              else ...[
+                Text(
+                  (info?['localTime'] ?? 0) > 0
+                      ? '最近备份  ${DateTime.fromMillisecondsSinceEpoch(info!['localTime']).toString().substring(0, 16)}'
+                      : '暂无默认备份',
+                ),
+                const Text(
+                  '默认保存在本机应用内 latest.mlb。新备份校验后覆盖上一份。自动导入会先预览，确认后才写入。卸载或清除数据会删除默认备份，换机请先另存文件。',
+                ),
+              ],
               const Divider(height: 28),
               OutlinedButton.icon(
                 onPressed: busy ? null : () => run('exportBackup'),

@@ -169,7 +169,7 @@ final class AlarmBook {
             if(old!=null&&old.optBoolean("snoozing"))HistoryStore.mark(this,old,"cancelled",System.currentTimeMillis(),null);
         }catch(JSONException ignored){}
         cancel(id);
-        store.edit().remove("a"+id).commit();
+        if(!store.edit().remove("a"+id).commit())log("删除闹钟未能写入存储",0);
     }
     void test() throws JSONException {test(null);}
     void test(JSONObject sample) throws JSONException {

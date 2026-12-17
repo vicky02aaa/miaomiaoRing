@@ -10,7 +10,7 @@
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
-    <application android:label="喵喵铃" android:icon="@mipmap/launcher" android:allowBackup="false" android:dataExtractionRules="@xml/local_only"
+    <application android:label="喵喵铃" android:icon="@mipmap/launcher" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/local_only"
         android:theme="@style/Base" android:hardwareAccelerated="true">
         <activity android:name=".MainActivity" android:exported="true"
             android:launchMode="singleTop" android:theme="@style/Launch"
@@ -26,7 +26,7 @@
         <activity android:name=".PracticeActivity" android:exported="false"/>
         <activity android:name=".RingActivity" android:exported="false" android:directBootAware="true"
             android:excludeFromRecents="true" android:taskAffinity="app.miaomiaoling.alarm.stable.ring"
-            android:showWhenLocked="true" android:turnScreenOn="true" android:launchMode="singleTask" />
+            android:launchMode="singleTask" />
         <receiver android:name=".ReminderReceiver" android:exported="false" android:directBootAware="true"/>
         <receiver android:name=".AlarmReceiver" android:exported="false" android:directBootAware="true"/>
         <service android:name=".RingService" android:stopWithTask="false" android:exported="false" android:directBootAware="true"
