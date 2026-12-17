@@ -1,0 +1,38 @@
+name: Verify and publish audit release
+on:
+  push:
+    branches: [publish-audit-047]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify sources and test scheduling
+        run: |
+          set -euo pipefail
+          echo '32953e1a7f22631e1ffa8cd58b91e59365eaad43275eb28a9bbea668ba44c41c  audit047.bundle' | sha256sum -c
+          echo '5202ca166b3e227ccf1af886a7fa7935e1be75eb6361188b28156a77ff769442  miaomiaoRing-v0.4.7-source.zip' | sha256sum -c
+          git fetch ./audit047.bundle refs/heads/main:refs/heads/audit-verified refs/tags/v0.4.7:refs/tags/v0.4.7
+          test "$(git rev-parse audit-verified)" = 36b86a879ad558da9391103ddf5980435d7026dc
+          test "$(git rev-list -1 v0.4.7)" = 36b86a879ad558da9391103ddf5980435d7026dc
+          git merge-base --is-ancestor origin/main audit-verified
+          unzip -q miaomiaoRing-v0.4.7-source.zip -d /tmp/check47
+          mkdir /tmp/tree47
+          git archive audit-verified | tar -x -C /tmp/tree47
+          diff -qr /tmp/tree47 /tmp/check47/Miaomiaoling
+          cd /tmp/tree47
+          j=android/app/src/main/java/app/miaomiaoling/alarm
+          javac -d /tmp/classes47 $j/Schedule.java $j/ChinaCalendar.java $j/Arrival.java test/ScheduleTest.java test/ArrivalTest.java
+          java -cp /tmp/classes47 ScheduleTest
+          java -cp /tmp/classes47 app.miaomiaoling.alarm.ArrivalTest
+      - name: Publish verified revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git push --atomic origin refs/heads/audit-verified:refs/heads/main refs/tags/v0.4.7
+          gh release create v0.4.7 --verify-tag --draft --title '喵喵铃 v0.4.7 · 筑基' --notes '构建号 18。修复编辑丢失跳过日期、异常数据阻断列表、旧编号冲突和铃声异步加载超时。新增自动提交检查与发行校验。保留长期签名，无联网权限。33 项 Flutter 测试及 Java 逻辑测试通过。真机升级、锁屏、重启及蓝牙断连仍待验证，建议先锁屏试响。详见 TEST_REPORT.md 和 docs/AUDIT-047.md。' miaomiaoRing-v0.4.7-source.zip
