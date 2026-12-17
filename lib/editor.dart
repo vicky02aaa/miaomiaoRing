@@ -276,6 +276,23 @@ class _EditorState extends State<Editor> {
                     }
                   },
                 ),
+                ListTile(
+                  leading: const Icon(Icons.video_file_outlined),
+                  title: const Text('从本地视频提取铃声'),
+                  subtitle: const Text('AAC 音轨 · 50 MB 以内 · 只保留音频'),
+                  onTap: () async {
+                    try {
+                      final id = await Book.bridge.invokeMethod<int>(
+                        'importVideo',
+                      );
+                      if (id == null) return;
+                      await book.run('state');
+                      if (c.mounted) Navigator.pop(c, id);
+                    } on PlatformException catch (e) {
+                      tip(e.message ?? '无法提取音轨');
+                    }
+                  },
+                ),
                 const Divider(),
                 for (final i in [
                   ...book.sounds.keys.toList().reversed,

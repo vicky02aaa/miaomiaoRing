@@ -6,6 +6,7 @@ import android.media.*;
 import android.net.Uri;
 import android.provider.OpenableColumns;
 import java.io.*;
+import java.nio.ByteBuffer;
 import org.json.*;
 
 // 将用户选择的文件复制到设备保护存储，无需访问整个媒体库。
@@ -55,5 +56,85 @@ final class Sounds {
             if(!ok)throw new IOException();
             return id;
         }finally{if(!ok)f.delete();}
+    }
+    // 只保留用户选定视频的 AAC 音轨。原视频临时文件在成功或失败时均删除。
+    static synchronized int addVideo(AlarmBook b, Uri uri)throws Exception{
+        Context local=b.app.createDeviceProtectedStorageContext();
+        ContentResolver cr=b.app.getContentResolver();
+        String name="本地视频";
+        try(Cursor cursor=cr.query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
+            if(cursor!=null&&cursor.moveToFirst()&&!cursor.isNull(0))name=cursor.getString(0);
+        }catch(RuntimeException ignored){}
+        File source=File.createTempFile("video-import-",".tmp",local.getCacheDir());
+        int id=b.store.getInt("lastSound",2)+1;
+        File target=file(b.app,id);
+        boolean committed=false;
+        try{
+            try(InputStream in=cr.openInputStream(uri);OutputStream out=new FileOutputStream(source)){
+                if(in==null)throw new IOException("无法读取视频");
+                byte[] buf=new byte[65536];int n,total=0;
+                while((n=in.read(buf))!=-1){
+                    total+=n;if(total>50*1024*1024)throw new IOException("视频超过 50 MB");
+                    out.write(buf,0,n);
+                }
+            }
+            extractAac(source,target);
+            MediaPlayer player=new MediaPlayer();
+            try{
+                player.setDataSource(target.getAbsolutePath());player.prepare();
+                if(player.getDuration()<=0)throw new IOException("音轨为空");
+            }finally{player.release();}
+            committed=b.store.edit().putInt("lastSound",id).putString("sound"+id,name+" · 视频音轨").commit();
+            if(!committed)throw new IOException("保存失败");
+            return id;
+        }finally{
+            source.delete();
+            if(!committed)target.delete();
+        }
+    }
+    private static void extractAac(File source,File target)throws Exception{
+        MediaExtractor extractor=new MediaExtractor();
+        MediaMuxer muxer=null;
+        boolean started=false;
+        try{
+            extractor.setDataSource(source.getAbsolutePath());
+            int track=-1;MediaFormat format=null;
+            for(int i=0;i<extractor.getTrackCount();i++){
+                MediaFormat f=extractor.getTrackFormat(i);
+                if("audio/mp4a-latm".equals(f.getString(MediaFormat.KEY_MIME))){
+                    track=i;format=f;break;
+                }
+            }
+            if(track<0)throw new IOException("视频没有可提取的 AAC 音轨");
+            extractor.selectTrack(track);
+            muxer=new MediaMuxer(target.getAbsolutePath(),MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+            int out=muxer.addTrack(format);muxer.start();started=true;
+            ByteBuffer buffer=ByteBuffer.allocateDirect(2*1024*1024);
+            MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
+            long first=-1,last=-1;int samples=0;
+            while(true){
+                buffer.clear();
+                int size=extractor.readSampleData(buffer,0);
+                if(size<0)break;
+                long time=extractor.getSampleTime();
+                if(time<0||size>buffer.capacity())throw new IOException("音轨数据无效");
+                if(first<0)first=time;
+                long pts=time-first;
+                if(pts<last)throw new IOException("音轨时间戳无效");
+                buffer.position(0);buffer.limit(size);
+                info.set(0,size,pts,(extractor.getSampleFlags()&MediaExtractor.SAMPLE_FLAG_SYNC)!=0?MediaCodec.BUFFER_FLAG_KEY_FRAME:0);
+                muxer.writeSampleData(out,buffer,info);
+                last=pts;samples++;
+                if(!extractor.advance())break;
+            }
+            if(samples==0)throw new IOException("音轨为空");
+            muxer.stop();started=false;
+        }finally{
+            extractor.release();
+            if(muxer!=null){
+                if(started)try{muxer.stop();}catch(RuntimeException ignored){}
+                muxer.release();
+            }
+        }
     }
 }

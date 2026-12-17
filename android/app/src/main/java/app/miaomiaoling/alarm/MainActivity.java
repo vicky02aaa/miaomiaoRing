@@ -99,10 +99,11 @@ public final class MainActivity extends FlutterActivity {
                     startActivity(new Intent(this,PracticeActivity.class).putExtra("alarm",(String)call.arguments));
                     break;
                 case "cancelTest": book.remove(0);break;
+                case "importVideo":
                 case "importSound":
                     if(importResult!=null){result.error("busy","正在导入",null);return;}
-                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*")
-                        .addCategory(Intent.CATEGORY_OPENABLE),624);
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(call.method.equals("importVideo")?"video/*":"audio/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE),call.method.equals("importVideo")?625:624);
                     importResult=result;return;
                 case "removeSound":
                     preview.stop();
@@ -159,14 +160,14 @@ public final class MainActivity extends FlutterActivity {
     }
     @Override protected void onActivityResult(int code,int status,Intent data){
         super.onActivityResult(code,status,data);
-        if(code==624 && importResult!=null){
+        if((code==624||code==625) && importResult!=null){
             MethodChannel.Result reply=importResult;importResult=null;
             if(status!=RESULT_OK||data==null||data.getData()==null){reply.success(null);return;}
             new Thread(()->{
                 try{
-                    int id=Sounds.add(book,data.getData());
+                    int id=code==625?Sounds.addVideo(book,data.getData()):Sounds.add(book,data.getData());
                     runOnUiThread(()->reply.success(id));
-                }catch(Exception e){runOnUiThread(()->reply.error("audio","无法导入，请选择手机可播放且不超过 50 MB 的音频",null));}
+                }catch(Exception e){runOnUiThread(()->reply.error("audio",code==625?"无法提取，请选择含 AAC 音轨且不超过 50 MB 的视频":"无法导入，请选择手机可播放且不超过 50 MB 的音频",null));}
             }).start();
             return;
         }

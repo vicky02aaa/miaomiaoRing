@@ -739,13 +739,15 @@ class Preferences extends StatelessWidget {
                 const ListTile(
                   leading: Icon(Icons.folder_open_outlined),
                   title: Text('本地音频'),
-                  subtitle: Text('只读取你主动选择导入的音频，不扫描相册或其他文件。卸载或清除数据会删除应用内记录。'),
+                  subtitle: Text(
+                    '只读取你主动选择的音频或视频，视频只保留音轨，不扫描相册或其他文件。卸载或清除数据会删除应用内记录。',
+                  ),
                 ),
               ]),
               title('关于'),
               Center(
                 child: Text(
-                  '喵喵铃  0.4.4',
+                  '喵喵铃  0.4.5',
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),
