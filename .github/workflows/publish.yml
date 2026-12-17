@@ -1,0 +1,26 @@
+name: Publish RC2
+on:
+  push:
+    branches: [publish-rc2-guide]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verified fast forward
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '19b0d6d11c0b07e7ebc9b558f25ee1a2652841ce67b5a816640500a483dea867  rc2.bundle' | sha256sum -c
+          tag=v0.5.0-rc.2
+          git fetch ./rc2.bundle refs/heads/main:refs/heads/verified refs/tags/$tag:refs/tags/$tag
+          test "$(git rev-parse verified)" = e1e659d2de10e872d4affec7b3c91956d07bbbf0
+          test "$(git rev-parse $tag^{})" = "$(git rev-parse verified)"
+          git merge-base --is-ancestor origin/main verified
+          git push --atomic origin refs/heads/verified:refs/heads/main refs/tags/$tag
+          gh release create "$tag" --verify-tag --draft --prerelease --title "喵喵铃 $tag" --notes "首次使用向导说明本地存储、自启动、精确闹钟、通知与省电策略。可选隐藏最近任务卡片。猫猫斗嘴、喵语碎碎念和猫咪早会重新编曲，支持完整试听。42 项 Flutter 测试通过，厂商自启动需手动确认，真机响铃和最近任务兼容性待测试。"
