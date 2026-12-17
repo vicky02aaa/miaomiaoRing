@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'editor.dart';
@@ -37,6 +38,58 @@ ThemeData palette(bool dark, [int garden = 0]) {
   return ThemeData(
     useMaterial3: true,
     colorScheme: s,
+    navigationBarTheme: NavigationBarThemeData(
+      height: 68,
+      backgroundColor: s.surface,
+      indicatorColor: s.primary.withValues(alpha: .13),
+      labelTextStyle: WidgetStatePropertyAll(
+        TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: s.onSurface,
+        ),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: s.surface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(color: s.outlineVariant),
+      ),
+    ),
+    dividerTheme: DividerThemeData(
+      color: s.outlineVariant.withValues(alpha: .45),
+      thickness: .8,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: canvas,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: s.primary,
+      subtitleTextStyle: TextStyle(
+        fontSize: 13,
+        height: 1.5,
+        color: s.onSurfaceVariant,
+      ),
+    ),
+    switchTheme: SwitchThemeData(
+      trackOutlineColor: WidgetStatePropertyAll(Colors.transparent),
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? s.primary
+            : s.outlineVariant,
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      side: BorderSide.none,
+      selectedColor: s.primaryContainer,
+    ),
     scaffoldBackgroundColor: canvas,
     appBarTheme: AppBarTheme(
       backgroundColor: canvas,
@@ -239,17 +292,81 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   }
 
+  bool soonest = false;
+  void duplicate(Alarm a) {
+    final raw = jsonDecode(a.encode())
+      ..['id'] = 0
+      ..['at'] = 0
+      ..['skip'] = ''
+      ..['label'] = '${a.label} · 副本';
+    edit(Alarm.read(raw));
+  }
+
+  Future<bool> swipe(Alarm a) async {
+    if (a.snoozing) {
+      tip('正在贪睡，请在编辑页确认删除');
+      return false;
+    }
+    if (await book.run('delete', a.id) && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('已删除 ${a.time} 闹钟'),
+            action: SnackBarAction(
+              label: '撤销',
+              onPressed: () async {
+                if (!await book.run('save', a.encode()))
+                  tip('未能恢复，请检查预约时间和闹钟权限');
+              },
+            ),
+          ),
+        );
+    }
+    return false;
+  }
+
   Widget tile(Alarm a) {
+    final s = Theme.of(context).colorScheme;
+    return Dismissible(
+      key: ValueKey('swipe-${a.id}'),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) => swipe(a),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.all(24),
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: s.errorContainer,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Icon(Icons.delete_outline, color: s.error),
+      ),
+      child: alarmCard(a),
+    );
+  }
+
+  Widget alarmCard(Alarm a) {
     final s = Theme.of(context).colorScheme;
     final ink = a.enabled ? s.onSurface : s.onSurfaceVariant;
     return Padding(
       key: ValueKey(a.id),
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: s.surface,
-        borderRadius: BorderRadius.circular(24),
+        color: a.enabled
+            ? s.surface
+            : Color.alphaBlend(s.onSurface.withValues(alpha: .05), s.surface),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(
+            color: a.enabled
+                ? s.primary.withValues(alpha: .14)
+                : Colors.transparent,
+          ),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
+          onLongPress: () => duplicate(a),
           onTap: () => edit(a),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 14, 12, 16),
@@ -264,7 +381,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           Text(
                             a.time,
                             style: TextStyle(
-                              fontSize: 33,
+                              fontSize: 35,
                               fontWeight: FontWeight.w700,
                               color: ink,
                               fontFeatures: const [
@@ -517,6 +634,16 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
+                            if (book.alarms.length > 1)
+                              IconButton(
+                                tooltip: soonest ? '按时刻排序' : '按下次响铃排序',
+                                icon: Icon(
+                                  soonest ? Icons.schedule : Icons.sort_rounded,
+                                  size: 20,
+                                ),
+                                onPressed: () =>
+                                    setState(() => soonest = !soonest),
+                              ),
                             const Spacer(),
                             TextButton.icon(
                               onPressed: test,
@@ -596,8 +723,25 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           ),
                         )
                       else
-                        ...book.alarms.map(tile),
-                      const SizedBox(height: 12),
+                        ...(soonest
+                                ? (book.alarms.toList()..sort(
+                                    (a, b) => (a.enabled ? a.at : 1 << 60)
+                                        .compareTo(b.enabled ? b.at : 1 << 60),
+                                  ))
+                                : book.alarms)
+                            .map(tile),
+                      if (book.alarms.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 3, bottom: 12),
+                          child: Text(
+                            '长按复制闹钟  ·  左滑删除',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: s.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),

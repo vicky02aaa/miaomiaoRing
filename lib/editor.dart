@@ -378,10 +378,10 @@ class _EditorState extends State<Editor> {
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.close_rounded),
         ),
-        title: Text(widget.alarm == null ? '新建闹钟' : '编辑闹钟'),
+        title: Text((widget.alarm?.id ?? 0) == 0 ? '新建闹钟' : '编辑闹钟'),
         centerTitle: true,
         actions: [
-          if (widget.alarm != null)
+          if ((widget.alarm?.id ?? 0) > 0)
             IconButton(
               tooltip: '删除闹钟',
               onPressed: remove,
