@@ -1,0 +1,16 @@
+diff --git a/test/about_test.dart b/test/about_test.dart
+index 95067a4..917592a 100644
+--- a/test/about_test.dart
++++ b/test/about_test.dart
+@@ -84,7 +84,10 @@ void main()
+       120,
+       scrollable: find.byType(Scrollable).first,
+     );
+-    await tester.tap(find.byKey(const ValueKey('copy-qq')), warnIfMissed: false);
++    final copyButton = find.byKey(const ValueKey('copy-qq'));
++    await tester.ensureVisible(copyButton);
++    await tester.pumpAndSettle();
++    await tester.tap(copyButton);
+     await tester.pumpAndSettle();
+ 
+     expect(copied, '2959226819');
