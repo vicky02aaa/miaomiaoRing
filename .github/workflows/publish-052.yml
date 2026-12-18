@@ -1,0 +1,41 @@
+name: Verify and publish v0.5.2 source
+
+on:
+  push:
+    branches: [publish-052]
+    paths:
+      - .github/workflows/publish-052.yml
+      - release052.patch
+
+permissions: {}
+
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.9
+          channel: stable
+
+      - name: Verify exact source patch, analyze, test and push main
+        run: |
+          set -euo pipefail
+          echo 'c589c64705e5a58f37e750b3517262da8e092b7341f898b56b333e36eaca1591  release052.patch' | sha256sum -c
+          test "$(git rev-parse origin/main)" = 5e7ca968882e2f82c411cb8880b6b93ad1705a3a
+          cp release052.patch "$RUNNER_TEMP/release052.patch"
+          git checkout -b candidate origin/main
+          git apply --index --binary "$RUNNER_TEMP/release052.patch"
+          git diff --cached --check
+          test "$(git write-tree)" = 82ff1ec3c3b075490f2ec56982ad5ebf795ba873
+          flutter pub get
+          flutter analyze
+          flutter test
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m 'v0.5.2 增加关于页面与作者信息'
+          git push origin HEAD:refs/heads/main
