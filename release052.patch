@@ -1,0 +1,361 @@
+diff --git a/AUDIT_REPORT.md b/AUDIT_REPORT.md
+index ba4e507..f00146b 100644
+--- a/AUDIT_REPORT.md
++++ b/AUDIT_REPORT.md
+@@ -1,5 +1,12 @@
+ # 喵喵铃 v0.5.1 源码审计
+ 
++## v0.5.2 关于页面增量复核
++
++- 新增独立 AboutPage，以可滚动页面展示应用介绍、使用条款与隐私说明、作者信息和仓库地址；未加入头像或新的依赖。
++- 企鹅号复制仅调用系统剪贴板，并显示本地提示，不向网络发送数据。
++- 页面发布日期由应用版本旁的统一常量提供，设置页沿用同一格式。
++- 页面文案声明应用数据不上云；这与现有本地存储设计一致。Flutter 静态分析和 Widget 测试由仓库 CI 执行，结果可在 v0.5.2 对应的 Actions 运行记录中核对；没有实体设备运行记录。
++
+ ## 基线和方法
+ 
+ 以 RC.3 的源码归档恢复工程。核对的 GitHub 基线为 1f5bbece25726741f32aec04f2f0e37b79b6e7c1，源码树为 d58f898b0868ca42019015401b011c8806cd483d。RC.3 ZIP 的 SHA-256 为 1638b62ccda9bbe65a58de264a747a81c6046113694c485726c2179cedbcc3e4。
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 22184b3..98794fb 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,3 +1,11 @@
++## v0.5.2 · 关于与作者信息
++
++- 新增独立的「关于喵喵铃」页面，介绍闹钟与唤醒小游戏用途、项目学习体验说明及项目仓库。
++- 使用更友善清晰的使用条款与隐私说明，说明本地数据存储、使用建议与适用边界。
++- 展示作者署名「凪」、GitHub 用户名及企鹅反馈号，支持一键复制企鹅号；作者区不展示头像。
++- 版本信息同时显示发布年月日。
++- 版本号 0.5.2+32。
++
+ ## v0.5.1 · 猫咪新声与场景
+ 
+ - 新增「老吴~内个内个」铃声，试听覆盖约 30 秒完整音频，原文件未经剪辑。用户已确认持有作者授权或明确再发布许可，原文件未经剪辑。
+diff --git a/README.md b/README.md
+index c8f99af..b036f7f 100644
+--- a/README.md
++++ b/README.md
+@@ -34,6 +34,7 @@ Android 8.0+　·　Flutter + Android 原生　·　无广告　·　不联网
+ | 怕睡迷糊直接关掉 | 选计算、找鱼、记忆、摇动、猫爪校准等挑战。需要时可二次确认紧急停止 |
+ | 看看最近起得怎么样 | 打开「历史记录」，按月份、日期和结果查看本机记录 |
+ | 卸载后还想保留数据 | 在「设置 → 数据与隐私 → 备份与恢复」授权本地公共目录并手动导出。重装后选回同一目录，先导入再导出 |
++| 查看项目与联系作者 | 在「设置 → 关于喵喵铃」查看应用介绍、使用条款、隐私说明和作者信息；反馈企鹅号可一键复制 |
+ 
+ <div align="center">
+ <img src="docs/cats/friend0.png" width="15%" alt="值班猫一"><img src="docs/cats/friend1.png" width="15%" alt="值班猫二"><img src="docs/cats/friend2.png" width="15%" alt="值班猫三"><img src="docs/cats/friend3.png" width="15%" alt="值班猫四"><img src="docs/cats/friend4.png" width="15%" alt="值班猫五"><img src="docs/cats/friend5.png" width="15%" alt="值班猫六">
+@@ -41,7 +42,7 @@ Android 8.0+　·　Flutter + Android 原生　·　无广告　·　不联网
+ 
+ ## 从 v0.5.0 或 RC.3 升级
+ 
+-保留原应用，使用同签名 APK 覆盖安装。旧工作日、休息日规则继续生效，编辑时可改为按星期或指定日期。v0.5.1 新增「老吴~内个内个」原音频铃声（用户已确认持有授权），它使用新编号 -19。旧编号 -18 仍播放「猫步晨曲」，六只猫的闹钟改用自然喵声。
++保留原应用，使用同签名 APK 覆盖安装。旧工作日、休息日规则继续生效，编辑时可改为按星期或指定日期。v0.5.1 新增「老吴~内个内个」原音频铃声（用户已确认持有授权），它使用新编号 -19。旧编号 -18 仍播放「猫步晨曲」，六只猫的闹钟改用自然喵声。v0.5.2 增加独立关于页，展示使用说明、隐私与条款、作者信息及发布日期。
+ 
+ ## 给开发者
+ 
+diff --git a/TEST_REPORT.md b/TEST_REPORT.md
+index 8c7454a..5ffd7ca 100644
+--- a/TEST_REPORT.md
++++ b/TEST_REPORT.md
+@@ -1,5 +1,9 @@
+ # v0.5.1 测试与兼容性报告
+ 
++## v0.5.2 增量验证状态
++
++本次新增关于页面及两项 Widget 测试：页面内容、无头像、版本发布日期，以及复制企鹅号到剪贴板并显示反馈。当前执行环境未安装 Flutter 或 Dart SDK，本地未运行静态分析和 Flutter 测试；这两项由仓库 CI 在 Flutter 3.38.9 环境执行，结果可在 v0.5.2 对应的 Actions 记录中核对。尚未构建 v0.5.2 APK、核验签名或进行设备测试。
++
+ 以下首段记录 v0.5.0 的基线测试；v0.5.1 增量验收见文末。
+ 
+ ## 构建与测试环境
+diff --git a/USER_GUIDE.md b/USER_GUIDE.md
+index c65d1ef..3e24f83 100644
+--- a/USER_GUIDE.md
++++ b/USER_GUIDE.md
+@@ -1,5 +1,9 @@
+ # 喵喵铃 0.5.0 使用手册
+ 
++## 关于与联系
++
++在「设置 → 关于喵喵铃」查看软件介绍、使用条款、隐私说明和项目仓库。作者信息展示署名「凪」及 GitHub 用户名；反馈渠道为企鹅号 2959226819，可点「复制」后联系。页面底部显示当前版本与发布日期。
++
+ ## 第一次使用
+ 
+ 打开七步向导，允许精准闹钟、通知和全屏提醒。在有自启动管理的手机上务必放行喵喵铃，电池策略选无限制。可选隐藏最近任务卡片，减少误划掉的机会。隐藏不保证后台常驻。部分厂商设置只能由你手动确认。向导可回退，完成后从「设置 → 权限与后台 · 响铃检查 → 响铃设置向导」复查。首页书本图标打开功能教学。
+diff --git a/lib/about.dart b/lib/about.dart
+new file mode 100644
+index 0000000..feb66e2
+--- /dev/null
++++ b/lib/about.dart
+@@ -0,0 +1,138 @@
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++import 'model.dart';
++
++const appReleaseDate = '2026年12月18日';
++
++String appVersionLabel(String version) =>
++    '喵喵铃 v$version · 发布于 $appReleaseDate';
++
++class AboutPage extends StatelessWidget {
++  final String version;
++  const AboutPage({super.key, required this.version});
++
++  static const _repository = 'https://github.com/vicky02aaa/miaomiaoRing';
++  static const _qq = '2959226819';
++
++  @override
++  Widget build(BuildContext context) {
++    final scheme = Theme.of(context).colorScheme;
++
++    Widget heading(String text) => Padding(
++      padding: const EdgeInsets.fromLTRB(8, 18, 8, 10),
++      child: Text(
++        text,
++        style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700),
++      ),
++    );
++
++    Widget section(List<Widget> children) => Material(
++      color: scheme.surface,
++      borderRadius: BorderRadius.circular(22),
++      clipBehavior: Clip.antiAlias,
++      child: Padding(
++        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
++        child: Column(
++          crossAxisAlignment: CrossAxisAlignment.start,
++          children: children,
++        ),
++      ),
++    );
++
++    const bodyStyle = TextStyle(height: 1.65);
++
++    return Scaffold(
++      appBar: AppBar(title: const Text('关于喵喵铃')),
++      body: SafeArea(
++        child: ListView(
++          padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
++          children: [
++            heading('软件介绍'),
++            section([
++              const SizedBox(height: 4),
++              const Text(
++                '喵喵铃是一款闹钟与唤醒小游戏应用，帮助赖床用户通过完成指定任务关闭闹钟，逐步清醒起床。',
++                style: bodyStyle,
++              ),
++              const SizedBox(height: 12),
++              const Text(
++                '项目源码公开，可供大家学习与体验。正式许可协议后续补充。',
++                style: bodyStyle,
++              ),
++              const SizedBox(height: 12),
++              Text(
++                '互动喵声素材：Yair Haklai · Audio file of cat meowing.ogg，Wikimedia Commons，CC BY-SA 4.0。',
++                style: bodyStyle.copyWith(color: scheme.onSurfaceVariant),
++              ),
++              const SizedBox(height: 6),
++            ]),
++            heading('使用条款与隐私'),
++            section([
++              const SizedBox(height: 4),
++              const Text(
++                '喵喵铃免费开放，目前供大家个人学习与体验。欢迎自行体验学习，但请不要将本软件用于商业用途，也不要进行恶意的二次打包分发。项目的正式许可协议后续会补充完善，后续的使用、分发相关规范，以更新后的协议内容为准。',
++                style: bodyStyle,
++              ),
++              const SizedBox(height: 14),
++              const Text(
++                '软件产生的闹钟配置、个人设置以及历史记录等全部数据，都只会保存在你的设备本地，不会上传到任何远程服务器，不用担心数据外流。',
++                style: bodyStyle,
++              ),
++              const SizedBox(height: 14),
++              const Text(
++                '本应用以当前状态提供给大家使用。作者会尽力维护程序稳定可用，但无法保证软件在所有设备、所有系统环境下都完全不出问题。如果有重要的日程需要依靠闹钟提醒，建议你提前核对好闹钟时间、应用权限以及系统相关设置，并且预先测试响铃是否正常。请合理安排使用。',
++                style: bodyStyle,
++              ),
++              const SizedBox(height: 14),
++              const Text('项目仓库', style: TextStyle(fontWeight: FontWeight.w700)),
++              const SizedBox(height: 4),
++              const SelectableText(_repository, style: bodyStyle),
++              const SizedBox(height: 6),
++            ]),
++            heading('作者信息'),
++            section([
++              const SizedBox(height: 4),
++              const Text('作者署名', style: TextStyle(fontWeight: FontWeight.w600)),
++              const SizedBox(height: 3),
++              const Text('凪', style: bodyStyle),
++              const SizedBox(height: 12),
++              const Text('GitHub 用户名', style: TextStyle(fontWeight: FontWeight.w600)),
++              const SizedBox(height: 3),
++              const SelectableText('vicky02aaa', style: bodyStyle),
++              const SizedBox(height: 12),
++              const Text('反馈与联系', style: TextStyle(fontWeight: FontWeight.w600)),
++              const SizedBox(height: 3),
++              Row(
++                children: [
++                  const Expanded(
++                    child: SelectableText('企鹅号 2959226819', style: bodyStyle),
++                  ),
++                  TextButton.icon(
++                    key: const ValueKey('copy-qq'),
++                    onPressed: () async {
++                      await Clipboard.setData(const ClipboardData(text: _qq));
++                      tip('企鹅号已复制');
++                    },
++                    icon: const Icon(Icons.copy_rounded, size: 18),
++                    label: const Text('复制'),
++                  ),
++                ],
++              ),
++              const SizedBox(height: 8),
++            ]),
++            Padding(
++              padding: const EdgeInsets.only(top: 18),
++              child: Center(
++                child: Text(
++                  appVersionLabel(version),
++                  textAlign: TextAlign.center,
++                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
++                ),
++              ),
++            ),
++          ],
++        ),
++      ),
++    );
++  }
++}
+diff --git a/lib/main.dart b/lib/main.dart
+index 65add07..dc102ae 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -8,6 +8,7 @@ import 'editor.dart';
+ import 'backup.dart';
+ import 'history.dart';
+ import 'delivery.dart';
++import 'about.dart';
+ import 'model.dart';
+ import 'sunrise.dart';
+ 
+@@ -1018,15 +1019,23 @@ class Preferences extends StatelessWidget {
+                 ),
+               ]),
+               title('关于'),
+-              const ListTile(
+-                title: Text('互动声音署名'),
+-                subtitle: Text(
+-                  'Yair Haklai · Audio file of cat meowing.ogg，Wikimedia Commons。六段互动喵声依据 CC BY-SA 4.0 改编。',
++              block([
++                ListTile(
++                  leading: const Icon(Icons.info_outline_rounded),
++                  title: const Text('关于喵喵铃'),
++                  subtitle: const Text('软件介绍、使用条款与作者信息'),
++                  trailing: const Icon(Icons.chevron_right),
++                  onTap: () => Navigator.push(
++                    context,
++                    MaterialPageRoute(
++                      builder: (_) => AboutPage(version: book.versionName),
++                    ),
++                  ),
+                 ),
+-              ),
++              ]),
+               Center(
+                 child: Text(
+-                  '喵喵铃  ${book.versionName}',
++                  appVersionLabel(book.versionName),
+                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
+                 ),
+               ),
+diff --git a/pubspec.yaml b/pubspec.yaml
+index 4f07ca7..481f213 100644
+--- a/pubspec.yaml
++++ b/pubspec.yaml
+@@ -1,7 +1,7 @@
+ name: miaomiaoling
+ description: 喵喵铃 · 离线手机闹钟
+ publish_to: 'none'
+-version: 0.5.1+31
++version: 0.5.2+32
+ environment:
+   sdk: ">=3.10.0 <4.0.0"
+ dependencies:
+diff --git a/test/about_test.dart b/test/about_test.dart
+new file mode 100644
+index 0000000..d83f87b
+--- /dev/null
++++ b/test/about_test.dart
+@@ -0,0 +1,74 @@
++import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:miaomiaoling/about.dart';
++import 'package:miaomiaoling/model.dart';
++
++void main() {
++  testWidgets('关于页展示介绍、使用说明、作者和版本发布日期', (tester) async {
++    await tester.pumpWidget(
++      MaterialApp(
++        scaffoldMessengerKey: messenger,
++        home: const AboutPage(version: '0.5.2'),
++      ),
++    );
++    await tester.pumpAndSettle();
++
++    final scrollable = find.byType(Scrollable).first;
++    expect(find.text('软件介绍'), findsOneWidget);
++    await tester.scrollUntilVisible(
++      find.text('使用条款与隐私'),
++      300,
++      scrollable: scrollable,
++    );
++    expect(find.text('使用条款与隐私'), findsOneWidget);
++    await tester.scrollUntilVisible(
++      find.text('作者信息'),
++      300,
++      scrollable: scrollable,
++    );
++    expect(find.text('作者信息'), findsOneWidget);
++    expect(find.text('凪'), findsOneWidget);
++    expect(find.text('vicky02aaa'), findsOneWidget);
++    expect(find.textContaining('企鹅号 2959226819'), findsOneWidget);
++    expect(find.byType(CircleAvatar), findsNothing);
++    await tester.scrollUntilVisible(
++      find.textContaining('喵喵铃 v0.5.2 · 发布于 2026年12月18日'),
++      300,
++      scrollable: scrollable,
++    );
++    expect(
++      find.textContaining('喵喵铃 v0.5.2 · 发布于 2026年12月18日'),
++      findsOneWidget,
++    );
++  });
++
++  testWidgets('复制反馈企鹅号到剪贴板', (tester) async {
++    String? copied;
++    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
++          if (call.method == 'Clipboard.setData') {
++            copied = (call.arguments as Map)['text'] as String?;
++          }
++          return null;
++        });
++    addTearDown(
++      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
++          .setMockMethodCallHandler(SystemChannels.platform, null),
++    );
++
++    await tester.pumpWidget(
++      MaterialApp(
++        scaffoldMessengerKey: messenger,
++        home: const AboutPage(version: '0.5.2'),
++      ),
++    );
++    await tester.pumpAndSettle();
++    await tester.ensureVisible(find.byKey(const ValueKey('copy-qq')));
++    await tester.tap(find.byKey(const ValueKey('copy-qq')));
++    await tester.pumpAndSettle();
++
++    expect(copied, '2959226819');
++    expect(find.text('企鹅号已复制'), findsOneWidget);
++  });
++}
