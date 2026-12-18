@@ -7,6 +7,7 @@ on:
       - .github/workflows/publish-052.yml
       - release052.patch
       - fix052.patch
+      - fix2.patch
 
 permissions: {}
 
@@ -33,11 +34,14 @@ jobs:
           cp release052.patch "$RUNNER_TEMP/release052.patch"
           echo 'ac2046bacb5db34a75648b92743fb4f7eceb20a409e3cbe3f11dbe57c96a8716  fix052.patch' | sha256sum -c
           cp fix052.patch "$RUNNER_TEMP/fix052.patch"
+          echo '054234cfa32b339a1a7306a762a76c21f47c62e647c347e3d1c934461a7dd753  fix2.patch' | sha256sum -c
+          cp fix2.patch "$RUNNER_TEMP/fix2.patch"
           git checkout -b candidate origin/main
           git apply --index --binary "$RUNNER_TEMP/release052.patch"
           git apply --index --binary "$RUNNER_TEMP/fix052.patch"
+          git apply --index --binary "$RUNNER_TEMP/fix2.patch"
           git diff --cached --check
-          test "$(git write-tree)" = 17040b62fdbd0f4bb1a8c4ded94ac45e4ad870c6
+          test "$(git write-tree)" = b66860af4e099df6779e1303e7f569ae33d569b4
           flutter pub get
           flutter analyze
           flutter test
