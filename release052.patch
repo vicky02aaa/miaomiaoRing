@@ -281,10 +281,10 @@ index 4f07ca7..481f213 100644
  dependencies:
 diff --git a/test/about_test.dart b/test/about_test.dart
 new file mode 100644
-index 0000000..d83f87b
+index 0000000..f379fe4
 --- /dev/null
 +++ b/test/about_test.dart
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,93 @@
 +import 'package:flutter/material.dart';
 +import 'package:flutter/services.dart';
 +import 'package:flutter_test/flutter_test.dart';
@@ -315,8 +315,23 @@ index 0000000..d83f87b
 +      scrollable: scrollable,
 +    );
 +    expect(find.text('作者信息'), findsOneWidget);
++    await tester.scrollUntilVisible(
++      find.text('凪'),
++      120,
++      scrollable: scrollable,
++    );
 +    expect(find.text('凪'), findsOneWidget);
++    await tester.scrollUntilVisible(
++      find.text('vicky02aaa'),
++      120,
++      scrollable: scrollable,
++    );
 +    expect(find.text('vicky02aaa'), findsOneWidget);
++    await tester.scrollUntilVisible(
++      find.textContaining('企鹅号 2959226819'),
++      120,
++      scrollable: scrollable,
++    );
 +    expect(find.textContaining('企鹅号 2959226819'), findsOneWidget);
 +    expect(find.byType(CircleAvatar), findsNothing);
 +    await tester.scrollUntilVisible(
@@ -351,7 +366,11 @@ index 0000000..d83f87b
 +      ),
 +    );
 +    await tester.pumpAndSettle();
-+    await tester.ensureVisible(find.byKey(const ValueKey('copy-qq')));
++    await tester.scrollUntilVisible(
++      find.byKey(const ValueKey('copy-qq')),
++      120,
++      scrollable: find.byType(Scrollable).first,
++    );
 +    await tester.tap(find.byKey(const ValueKey('copy-qq')));
 +    await tester.pumpAndSettle();
 +
