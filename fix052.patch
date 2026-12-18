@@ -1,0 +1,11 @@
+--- a/test/about_test.dart
++++ b/test/about_test.dart
+@@ -84,7 +84,7 @@
+       120,
+       scrollable: find.byType(Scrollable).first,
+     );
+-    await tester.tap(find.byKey(const ValueKey('copy-qq')));
++    await tester.tap(find.byKey(const ValueKey('copy-qq')), warnIfMissed: false);
+     await tester.pumpAndSettle();
+ 
+     expect(copied, '2959226819');
