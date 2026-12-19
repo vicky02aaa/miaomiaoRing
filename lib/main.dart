@@ -8,6 +8,7 @@ import 'editor.dart';
 import 'backup.dart';
 import 'history.dart';
 import 'delivery.dart';
+import 'about.dart';
 import 'model.dart';
 import 'sunrise.dart';
 
@@ -1018,15 +1019,23 @@ class Preferences extends StatelessWidget {
                 ),
               ]),
               title('关于'),
-              const ListTile(
-                title: Text('互动声音署名'),
-                subtitle: Text(
-                  'Yair Haklai · Audio file of cat meowing.ogg，Wikimedia Commons。六段互动喵声依据 CC BY-SA 4.0 改编。',
+              block([
+                ListTile(
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: const Text('关于喵喵铃'),
+                  subtitle: const Text('软件介绍、使用条款与作者信息'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AboutPage(version: book.versionName),
+                    ),
+                  ),
                 ),
-              ),
+              ]),
               Center(
                 child: Text(
-                  '喵喵铃  ${book.versionName}',
+                  appVersionLabel(book.versionName),
                   style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
                 ),
               ),
