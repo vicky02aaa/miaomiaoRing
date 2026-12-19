@@ -34,7 +34,7 @@ jobs:
           cp release052.patch "$RUNNER_TEMP/release052.patch"
           echo 'ac2046bacb5db34a75648b92743fb4f7eceb20a409e3cbe3f11dbe57c96a8716  fix052.patch' | sha256sum -c
           cp fix052.patch "$RUNNER_TEMP/fix052.patch"
-          echo '054234cfa32b339a1a7306a762a76c21f47c62e647c347e3d1c934461a7dd753  fix2.patch' | sha256sum -c
+          echo '27a951d42f81bacd3769f366e38d681332405fb130b9251e84d96ae37e166117  fix2.patch' | sha256sum -c
           cp fix2.patch "$RUNNER_TEMP/fix2.patch"
           git checkout -b candidate origin/main
           git apply --index --binary "$RUNNER_TEMP/release052.patch"
