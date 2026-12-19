@@ -1,0 +1,77 @@
+name: Build and publish Android v0.5.2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.9
+          channel: stable
+
+      - name: Install dependencies and verify source
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Sign and build APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.p12
+          cat > android/key.properties <<EOF
+          storeFile=release-keystore.p12
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+          flutter build apk --release
+          apk="build/app/outputs/flutter-apk/app-release.apk"
+          mkdir -p release
+          cp "$apk" release/miaomiaoRing-v0.5.2-Android.apk
+          sha256sum release/miaomiaoRing-v0.5.2-Android.apk > release/SHA256SUMS-v0.5.2.txt
+          apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$apksigner_path"
+          "$apksigner_path" verify --verbose --print-certs release/miaomiaoRing-v0.5.2-Android.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.5.2
+          target_commitish: main
+          name: 喵喵铃 v0.5.2
+          draft: false
+          prerelease: false
+          overwrite_files: true
+          files: |
+            release/miaomiaoRing-v0.5.2-Android.apk
+            release/SHA256SUMS-v0.5.2.txt
+          body: |
+            v0.5.2 新增关于喵喵铃页面、作者信息和企鹅号复制功能。
+
+            **签名说明**
+            本版本 Android APK 使用新生成的签名证书，不能覆盖安装由旧证书签名的版本。安装前请先在旧版导出数据备份，并确认备份文件已保存在设备外，再卸载旧版。安装 v0.5.2 后可从备份恢复数据。
+
+            APK 文件校验值见 SHA256SUMS-v0.5.2.txt。
