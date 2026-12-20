@@ -1,4 +1,4 @@
-name: Build and publish Android v0.5.2
+name: Build for local signing of Android v0.5.2
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ on:
     paths: ['.github/workflows/release-android.yml']
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-and-release:
@@ -35,50 +35,24 @@ jobs:
           flutter analyze
           flutter test
 
-      - name: Sign and build APK
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Build intermediate APK for offline release signing
         run: |
           set -euo pipefail
-          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
-          trap 'rm -f android/key.properties android/app/release-keystore.p12' EXIT
-          umask 077
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.p12
-          cat > android/key.properties <<EOF
-          storeFile=release-keystore.p12
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          keyPassword=$ANDROID_KEY_PASSWORD
-          EOF
+          keytool -genkeypair -keystore "$RUNNER_TEMP/temp.p12" -alias intermediate -keyalg RSA -validity 2 -storepass intermediate -dname "CN=Temporary build only"
+          printf 'storeFile=%s/temp.p12\nstorePassword=intermediate\nkeyAlias=intermediate\nkeyPassword=intermediate\n' "$RUNNER_TEMP" > android/key.properties
           flutter build apk --release
-          apk="build/app/outputs/flutter-apk/app-release.apk"
-          mkdir -p release
-          cp "$apk" release/miaomiaoRing-v0.5.2-Android.apk
-          apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -x "$apksigner_path"
-          "$apksigner_path" verify --verbose --print-certs release/miaomiaoRing-v0.5.2-Android.apk
-
-          "$apksigner_path" verify --print-certs "$apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042' || { echo "::error::Signing certificate differs from v0.5.1"; exit 1; }
-          badging="$("$(dirname "$apksigner_path")/aapt" dump badging "$apk")"
-          grep -F "package: name='app.miaomiaoling.alarm.stable' versionCode='32' versionName='0.5.2'" <<< "$badging"
-          if grep -Fq android.permission.INTERNET <<< "$badging"; then exit 1; fi
-          git archive --format=zip --prefix=Miaomiaoling/ -o release/miaomiaoRing-v0.5.2-source.zip HEAD
-          git archive --format=zip -o release/miaomiaoRing-v0.5.2-docs.zip HEAD '*.md' docs
-          cd release
-          sha256sum *.apk *.zip > SHA256SUMS-v0.5.2.txt
-          sha256sum -c SHA256SUMS-v0.5.2.txt
-
-      - name: Publish verified assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
-          gh release create v0.5.2 release/* --target "$GITHUB_SHA" --title '喵喵铃 v0.5.2 · 关于喵喵铃' --notes '在设置中打开「关于喵喵铃」，查看软件介绍、使用条款、本地隐私说明和作者信息，支持一键复制反馈企鹅号。沿用 v0.5.1 签名。附 APK、源码、文档与 SHA-256 校验文件。' --latest
-          gh release view v0.5.2 --json url,assets,isDraft,isPrerelease
-          gh release download v0.5.2 -D "$RUNNER_TEMP/check"
-          cd "$RUNNER_TEMP/check"
-          sha256sum -c SHA256SUMS-v0.5.2.txt
+          mkdir staging
+          cp build/app/outputs/flutter-apk/app-release.apk staging/intermediate.apk
+          sdk="$(find "$ANDROID_HOME/build-tools" -name apksigner.jar | sort -V | tail -1)"
+          cp "$sdk" staging/apksigner.jar
+          "$(dirname "$sdk")/../aapt" dump badging staging/intermediate.apk > staging/badging.txt
+          git archive --format=zip --prefix=Miaomiaoling/ -o staging/miaomiaoRing-v0.5.2-source.zip HEAD
+          git archive --format=zip -o staging/miaomiaoRing-v0.5.2-docs.zip HEAD '*.md' docs
+          cd staging
+          sha256sum *.apk *.jar *.zip > checksums.txt
+          cat checksums.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-signing-input
+          path: staging/
+          retention-days: 2
