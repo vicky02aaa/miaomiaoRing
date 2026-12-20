@@ -1,0 +1,33 @@
+name: Android review
+on:
+  push:
+    branches: [audit-android-052]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.38.9
+      - run: flutter pub get
+      - name: Native tests
+        run: |
+          set -eo pipefail
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar" || sdkmanager 'platforms;android-36'
+          curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o "$RUNNER_TEMP/json.jar"
+          export JSON_JAR="$RUNNER_TEMP/json.jar"
+          sed '/^flutter /,$d' tools/test.sh > tools/native-only.sh
+          bash -ex tools/native-only.sh
+      - if: always()
+        run: flutter analyze --no-pub
+      - if: always()
+        run: flutter test --no-pub --reporter expanded
