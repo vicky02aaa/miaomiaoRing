@@ -8,7 +8,7 @@
 
 Android 8.0+　·　Flutter + Android 原生　·　无广告　·　不联网
 
-[下载 v0.5.1](https://github.com/vicky02aaa/miaomiaoRing/releases/tag/v0.5.1)　·　[第一次使用](USER_GUIDE.md)　·　[隐私政策](PRIVACY_POLICY.md)　·　[更新记录](CHANGELOG.md)
+[下载 Android 正式版](https://github.com/vicky02aaa/miaomiaoRing/releases/latest)　·　[第一次使用](USER_GUIDE.md)　·　[隐私政策](PRIVACY_POLICY.md)　·　[更新记录](CHANGELOG.md)
 
 <img src="docs/v050/welcome.png" width="30%" alt="夜间首页和闹钟列表"> <img src="docs/v050/manage.png" width="30%" alt="批量管理闹钟"> <img src="docs/v050/privacy.png" width="30%" alt="隐私与数据管理">
 
@@ -39,6 +39,12 @@ Android 8.0+　·　Flutter + Android 原生　·　无广告　·　不联网
 <div align="center">
 <img src="docs/cats/friend0.png" width="15%" alt="值班猫一"><img src="docs/cats/friend1.png" width="15%" alt="值班猫二"><img src="docs/cats/friend2.png" width="15%" alt="值班猫三"><img src="docs/cats/friend3.png" width="15%" alt="值班猫四"><img src="docs/cats/friend4.png" width="15%" alt="值班猫五"><img src="docs/cats/friend5.png" width="15%" alt="值班猫六">
 </div>
+
+## v0.5.3 · iPhone 适配中
+
+[查看 iPhone 预览源码](https://github.com/vicky02aaa/miaomiaoRing/tree/ios-053/iPhone) · [查看构建记录](https://github.com/vicky02aaa/miaomiaoRing/actions/workflows/iphone-preview.yml)
+
+iPhone 预览版面向 iOS 26 及以上，使用系统 AlarmKit 调度单次和每日闹钟。响铃时可选择算术挑战，也可直接停止。Android 版的完整挑战、备份和统计功能尚未同步。构建产物只供开发验证，未签名 IPA 无法直接安装。当前 Android 正式版为 v0.5.2。
 
 ## 从 v0.5.0 或 RC.3 升级
 
