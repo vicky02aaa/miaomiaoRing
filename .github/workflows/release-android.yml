@@ -2,12 +2,16 @@ name: Build and publish Android v0.5.2
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-android.yml']
 
 permissions:
   contents: write
 
 jobs:
   build-and-release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -39,7 +43,9 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          trap 'rm -f android/key.properties android/app/release-keystore.p12' EXIT
+          umask 077
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.p12
           cat > android/key.properties <<EOF
           storeFile=release-keystore.p12
@@ -51,27 +57,28 @@ jobs:
           apk="build/app/outputs/flutter-apk/app-release.apk"
           mkdir -p release
           cp "$apk" release/miaomiaoRing-v0.5.2-Android.apk
-          sha256sum release/miaomiaoRing-v0.5.2-Android.apk > release/SHA256SUMS-v0.5.2.txt
           apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$apksigner_path"
           "$apksigner_path" verify --verbose --print-certs release/miaomiaoRing-v0.5.2-Android.apk
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v0.5.2
-          target_commitish: main
-          name: 喵喵铃 v0.5.2
-          draft: false
-          prerelease: false
-          overwrite_files: true
-          files: |
-            release/miaomiaoRing-v0.5.2-Android.apk
-            release/SHA256SUMS-v0.5.2.txt
-          body: |
-            v0.5.2 新增关于喵喵铃页面、作者信息和企鹅号复制功能。
+          "$apksigner_path" verify --print-certs "$apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042' || { echo "::error::Signing certificate differs from v0.5.1"; exit 1; }
+          badging="$("$(dirname "$apksigner_path")/aapt" dump badging "$apk")"
+          grep -F "package: name='app.miaomiaoling.alarm.stable' versionCode='32' versionName='0.5.2'" <<< "$badging"
+          if grep -Fq android.permission.INTERNET <<< "$badging"; then exit 1; fi
+          git archive --format=zip --prefix=Miaomiaoling/ -o release/miaomiaoRing-v0.5.2-source.zip HEAD
+          git archive --format=zip -o release/miaomiaoRing-v0.5.2-docs.zip HEAD '*.md' docs
+          cd release
+          sha256sum *.apk *.zip > SHA256SUMS-v0.5.2.txt
+          sha256sum -c SHA256SUMS-v0.5.2.txt
 
-            **签名说明**
-            本版本 Android APK 使用新生成的签名证书，不能覆盖安装由旧证书签名的版本。安装前请先在旧版导出数据备份，并确认备份文件已保存在设备外，再卸载旧版。安装 v0.5.2 后可从备份恢复数据。
-
-            APK 文件校验值见 SHA256SUMS-v0.5.2.txt。
+      - name: Publish verified assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          gh release create v0.5.2 release/* --target "$GITHUB_SHA" --title '喵喵铃 v0.5.2 · 关于喵喵铃' --notes '在设置中打开「关于喵喵铃」，查看软件介绍、使用条款、本地隐私说明和作者信息，支持一键复制反馈企鹅号。沿用 v0.5.1 签名。附 APK、源码、文档与 SHA-256 校验文件。' --latest
+          gh release view v0.5.2 --json url,assets,isDraft,isPrerelease
+          gh release download v0.5.2 -D "$RUNNER_TEMP/check"
+          cd "$RUNNER_TEMP/check"
+          sha256sum -c SHA256SUMS-v0.5.2.txt
