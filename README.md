@@ -66,3 +66,9 @@ flutter build apk --debug
 | LocalBackup、BackupFolder、BackupSwap | 预览、合并、授权目录与失败恢复 |
 
 [源码审计](AUDIT_REPORT.md) · [测试与已知边界](TEST_REPORT.md) · [安装包校验](VERIFICATION.md) · [第三方许可与音频来源](THIRD_PARTY_NOTICES.md)
+
+## 许可证
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+[查看 MIT 许可证](LICENSE) · 第三方组件与音频素材遵循各自的[授权条款](THIRD_PARTY_NOTICES.md)。
