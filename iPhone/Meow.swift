@@ -32,7 +32,7 @@ struct Home: View {
     @State private var b = 0
     @State private var answer = ""
     @AppStorage("cat") private var cat = 0
-    let cats = ["团子","薄荷","橘宝","雪团","乌米","三花"]
+    let cats = ["团子","薄荷","星豆","橘宝","雪团","乌米"]
     let manager = AlarmManager.shared
     func refresh() {
         do { alarms = try manager.alarms.sorted { time($0) < time($1) } }
