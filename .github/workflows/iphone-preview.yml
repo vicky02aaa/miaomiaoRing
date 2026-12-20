@@ -1,0 +1,33 @@
+name: iPhone preview
+on:
+  push:
+    branches: [ios-053]
+    paths: ['iPhone/**', '.github/workflows/iphone-preview.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile iPhone release
+        working-directory: iPhone
+        run: |
+          set -eo pipefail
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project Meow.xcodeproj -scheme Meow -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath out CODE_SIGNING_ALLOWED=NO build
+          mkdir Payload
+          cp -R out/Build/Products/Release-iphoneos/Meow.app Payload/
+          plutil -p Payload/Meow.app/Info.plist
+          file Payload/Meow.app/Meow
+          ditto -c -k --keepParent Payload miaomiaoRing-iOS-0.5.3-unsigned.ipa
+          shasum -a 256 *.ipa > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iPhone-0.5.3-unsigned
+          path: |
+            iPhone/*.ipa
+            iPhone/SHA256SUMS.txt
