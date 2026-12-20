@@ -73,7 +73,9 @@ struct Home: View {
         NavigationStack {
             List {
                 Section {
-                    Image("friend\(cat)").resizable().scaledToFit().frame(maxWidth:.infinity,maxHeight:155)
+                    if let path = Bundle.main.path(forResource:"friend\(cat)",ofType:"png"), let photo = UIImage(contentsOfFile:path) {
+                        Image(uiImage:photo).resizable().scaledToFit().frame(height:145).frame(maxWidth:.infinity)
+                    } else { Image(systemName:"cat.fill").font(.largeTitle) }
                     Picker("猫咪伙伴",selection:$cat) {
                         ForEach(cats.indices,id:\.self) { i in Text(cats[i]).tag(i) }
                     }
