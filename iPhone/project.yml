@@ -1,0 +1,28 @@
+name: Meow
+targets:
+  Meow:
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - Meow.swift
+      - path: ../docs/cats
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.vicky02aaa.miaomiaoring
+        MARKETING_VERSION: 0.5.3
+        CURRENT_PROJECT_VERSION: 33
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: 喵喵铃
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSAlarmKitUsageDescription: 在你指定的时间响铃，提醒你起床。
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
