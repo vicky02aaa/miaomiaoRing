@@ -40,12 +40,6 @@ Android 8.0+　·　Flutter + Android 原生　·　无广告　·　不联网
 <img src="docs/cats/friend0.png" width="15%" alt="值班猫一"><img src="docs/cats/friend1.png" width="15%" alt="值班猫二"><img src="docs/cats/friend2.png" width="15%" alt="值班猫三"><img src="docs/cats/friend3.png" width="15%" alt="值班猫四"><img src="docs/cats/friend4.png" width="15%" alt="值班猫五"><img src="docs/cats/friend5.png" width="15%" alt="值班猫六">
 </div>
 
-## v0.5.3 · iPhone 适配中
-
-[查看 iPhone 预览源码](https://github.com/vicky02aaa/miaomiaoRing/tree/ios-053/iPhone) · [查看构建记录](https://github.com/vicky02aaa/miaomiaoRing/actions/workflows/iphone-preview.yml)
-
-iPhone 预览版面向 iOS 26 及以上，使用系统 AlarmKit 调度单次和每日闹钟。响铃时可选择算术挑战，也可直接停止。Android 版的完整挑战、备份和统计功能尚未同步。构建产物只供开发验证，未签名 IPA 无法直接安装。当前 Android 正式版为 v0.5.2。
-
 ## 从 v0.5.0 或 RC.3 升级
 
 保留原应用，使用同签名 APK 覆盖安装。旧工作日、休息日规则继续生效，编辑时可改为按星期或指定日期。v0.5.1 新增「老吴~内个内个」原音频铃声（用户已确认持有授权），它使用新编号 -19。旧编号 -18 仍播放「猫步晨曲」，六只猫的闹钟改用自然喵声。v0.5.2 增加独立关于页，展示使用说明、隐私与条款、作者信息及发布日期。
