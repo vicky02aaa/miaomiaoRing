@@ -1,8 +1,12 @@
-# v0.5.1 测试与兼容性报告
+# 喵喵铃测试与兼容性报告
 
-## v0.5.2 增量验证状态
+## v0.5.2 · 2026-12-20
 
-本次新增关于页面及两项 Widget 测试：页面内容、无头像、版本发布日期，以及复制企鹅号到剪贴板并显示反馈。当前执行环境未安装 Flutter 或 Dart SDK，本地未运行静态分析和 Flutter 测试；这两项由仓库 CI 在 Flutter 3.38.9 环境执行，结果可在 v0.5.2 对应的 Actions 记录中核对。尚未构建 v0.5.2 APK、核验签名或进行设备测试。
+[发布版本](https://github.com/vicky02aaa/miaomiaoRing/releases/tag/v0.5.2) 对应提交 `2a5fb51`。[GitHub Actions](https://github.com/vicky02aaa/miaomiaoRing/actions/runs/50582618251) 使用 Flutter 3.38.9，静态分析无问题，59 项测试全部通过，包含关于页内容和企鹅号复制。Android Release 编译成功。
+
+- 离线签名后通过 apksigner v2、v3 校验。唯一证书 SHA-256 为 `b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042`，与 v0.5.1 一致。
+- 包名 `app.miaomiaoling.alarm.stable`，版本 0.5.2+32，未声明 INTERNET 权限。APK、源码、文档和校验文件的 GitHub 摘要与本地一致。
+- 应用内日期为 12 月 18 日，实际发布于 12 月 20 日。未进行真机和模拟器验收，仍需验证覆盖升级后数据保留、锁屏响铃和系统剪贴板。
 
 以下首段记录 v0.5.0 的基线测试；v0.5.1 增量验收见文末。
 
