@@ -17,13 +17,20 @@ void main() {
     );
     await tester.ensureVisible(entry);
     await tester.pumpAndSettle();
-    await tester.runAsync(() async {
-      await rootBundle.loadString('LICENSE');
+    final license = await tester.runAsync(() async {
+      final text = await rootBundle.loadString('LICENSE');
+      await tester.tap(entry);
+      await Future<void>.delayed(Duration.zero);
+      return text;
     });
     await tester.pumpAndSettle();
-    await tester.tap(entry);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Grant of Patent License'), findsOneWidget);
+    expect(license, contains('Grant of Patent License'));
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is SelectableText && widget.data == license,
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('关于页展示介绍、使用说明、作者和版本发布日期', (tester) async {
