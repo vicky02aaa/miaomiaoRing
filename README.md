@@ -1,48 +1,114 @@
 <div align="center">
 
-<img src="docs/cats/friend0.png" alt="守在床头的三花猫" width="210">
+<img src="docs/readme/morning.jpg" width="100%" alt="喵喵铃 · 让每一个不想起床的早晨，都有一只猫咪陪你。">
 
-# 喵喵铃 · 今天谁值班？
+[![Star](https://img.shields.io/github/stars/vicky02aaa/miaomiaoRing?style=flat-square&color=ffbd65)](https://github.com/vicky02aaa/miaomiaoRing/stargazers)
+[![Release](https://img.shields.io/github/v/release/vicky02aaa/miaomiaoRing?style=flat-square&color=e36c44)](https://github.com/vicky02aaa/miaomiaoRing/releases/latest)
+[![Release 附件总下载量](https://img.shields.io/github/downloads/vicky02aaa/miaomiaoRing/total?style=flat-square&color=268575)](https://github.com/vicky02aaa/miaomiaoRing/releases)
+[![Flutter](https://img.shields.io/badge/Flutter-3.38.9-286aa7?style=flat-square&logo=flutter)](pubspec.yaml)
+[![MIT](https://img.shields.io/badge/License-MIT-8063a5?style=flat-square)](LICENSE)
 
-**选一只猫陪你起床。闹钟留在手机里，清晨留给自己。**
+**喵喵铃是一款免费开源的 Android 闹钟。选一只猫陪你起床，怕睡迷糊了随手关掉，就加一道小游戏。**
 
-Android 8.0+　·　Flutter + Android 原生　·　无广告　·　不联网
+Android 8.0+　·　无广告　·　无需账号　·　离线可用
 
-[下载 Android 正式版](https://github.com/vicky02aaa/miaomiaoRing/releases/latest)　·　[第一次使用](USER_GUIDE.md)　·　[隐私政策](PRIVACY_POLICY.md)　·　[更新记录](CHANGELOG.md)
+<a href="https://github.com/vicky02aaa/miaomiaoRing/releases/download/v0.5.2/miaomiaoRing-v0.5.2-Android.apk"><img src="docs/readme/download.svg" width="288" alt="下载喵喵铃 v0.5.2 Android APK"></a>
 
-<img src="docs/v050/welcome.png" width="30%" alt="夜间首页和闹钟列表"> <img src="docs/v050/manage.png" width="30%" alt="批量管理闹钟"> <img src="docs/v050/privacy.png" width="30%" alt="隐私与数据管理">
+[最新正式版](https://github.com/vicky02aaa/miaomiaoRing/releases/latest)　·　[使用指南](USER_GUIDE.md)　·　[更新日志](CHANGELOG.md)　·　[问题反馈](https://github.com/vicky02aaa/miaomiaoRing/issues)
 
-<sub>在 Flutter 测试环境中运行正式版页面并截图，闹钟和权限使用示例数据。</sub>
+<sub>喜欢这六只猫？欢迎点一下仓库右上角的 ⭐ Star，收藏喵喵铃。</sub>
 
 </div>
 
-## 今晚先做三件事
+## 明早 7:30，团子值班
 
-1. **让系统放行。** 首次启动按七步向导操作。手机有自启动开关时请打开，允许通知、精准闹钟和锁屏提醒，电池策略选「无限制」。在设置的「权限与后台 · 响铃检查」里可重走向导。
-2. **挑一种起床方式。** 轻点「添加闹钟」，选好时间、日期、铃声和挑战。默认不贪睡，可选 1 到 5 次，每次固定 5 分钟。
-3. **锁屏试一次。** 点首页「15 秒试响」后锁屏，检查声音、振动和解锁入口。试响不会计入起床历史。系统强行停止、关机或厂商限制可能中断提醒，重新打开应用后请核对下次响铃。
+睡前选好「软绵双喵」，把唤醒任务设成「猫爪校准」。早上听到喵声，等指针转进色带，点一下圆盘。选简单难度的话，一次完美校准就能过关。
 
-## 从早到晚
+<p align="center">
+  <img src="docs/readme/demo0.gif" width="720" alt="起床流程示意，睡前设好闹钟，团子叫醒你，完成猫爪校准">
+  <br><sub>起床流程示意 · 使用应用内团子表情制作</sub>
+</p>
 
-| 想做什么 | 从这里开始 |
-| --- | --- |
-| 让猫咪打个招呼 | 轻点、抚摸或长按首页猫咪。六位值班员有各自的自然喵声，闹钟新增「老吴~内个内个」 |
-| 换一片清晨风景 | 在「猫咪与主题」中挑选六套场景配色，包括橘宝、雪团和乌米主题 |
-| 明早不用起那么早 | 在重复闹钟上跳过下一次。长按复制，左滑删除后可撤销 |
-| 假期一次关掉多个闹钟 | 点「我的闹钟」旁的清单图标。排序按钮可切换时刻与下次响铃顺序 |
-| 午休一会儿 | 点「添加闹钟」左侧的 Zzz，设置一次小睡 |
-| 怕睡迷糊直接关掉 | 选计算、找鱼、记忆、摇动、猫爪校准等挑战。需要时可二次确认紧急停止 |
-| 看看最近起得怎么样 | 打开「历史记录」，按月份、日期和结果查看本机记录 |
-| 卸载后还想保留数据 | 在「设置 → 数据与隐私 → 备份与恢复」授权本地公共目录并手动导出。重装后选回同一目录，先导入再导出 |
-| 查看项目与联系作者 | 在「设置 → 关于喵喵铃」查看应用介绍、使用条款、隐私说明和作者信息；反馈企鹅号可一键复制 |
+## 从睡前设置到早上响铃
 
-<div align="center">
-<img src="docs/cats/friend0.png" width="15%" alt="值班猫一"><img src="docs/cats/friend1.png" width="15%" alt="值班猫二"><img src="docs/cats/friend2.png" width="15%" alt="值班猫三"><img src="docs/cats/friend3.png" width="15%" alt="值班猫四"><img src="docs/cats/friend4.png" width="15%" alt="值班猫五"><img src="docs/cats/friend5.png" width="15%" alt="值班猫六">
-</div>
+<p align="center">
+  <a href="docs/readme/screen0.jpg"><img width="31%" src="docs/readme/screen0.jpg" alt="首次引导"></a>
+  <a href="docs/readme/screen1.jpg"><img width="31%" src="docs/readme/screen1.jpg" alt="添加闹钟"></a>
+  <a href="docs/readme/screen2.jpg"><img width="31%" src="docs/readme/screen2.jpg" alt="记住猫爪"></a>
+</p>
+<p align="center">
+  <a href="docs/readme/screen3.jpg"><img width="31%" src="docs/readme/screen3.jpg" alt="夜间首页"></a>
+  <a href="docs/readme/screen4.jpg"><img width="31%" src="docs/readme/screen4.jpg" alt="批量管理"></a>
+  <a href="docs/readme/screen5.jpg"><img width="31%" src="docs/readme/screen5.jpg" alt="数据与隐私"></a>
+</p>
+
+<sub>点图可放大。截图来自项目不同版本，部分为 Flutter 测试页面，使用示例闹钟和权限数据。</sub>
+
+- **明天放假**　重复闹钟可以「跳过一次」。假期长一点，就打开「我的闹钟」旁的清单，批量开关。
+- **午休一会儿**　点「添加闹钟」左侧的 Zzz，设一次小睡。晚上还能按星期或指定日期安排闹钟。
+- **想换个声音**　可以选猫咪喵声、系统铃声或本地音频，也可以让铃声在 30 秒内渐强。
+- **看看最近起得怎么样**　打开「历史记录」，查看本月完成率、贪睡次数和星期分布。
+
+## 今天谁值班？
+
+点首页调色盘，打开「猫咪与主题」。在「唤醒伙伴」里挑一只猫，再选「场景配色」。下面是六种搭配示例，猫咪和场景可以自由组合。
+
+| 猫咪与铃声 | 猫咪与铃声 |
+| :---: | :---: |
+| <img src="docs/readme/cat0.jpg" width="380" alt="团子与蜜桃晨光"><br><b>团子</b> · 软绵双喵<br>慢热，喜欢晒太阳 | <img src="docs/readme/cat1.jpg" width="380" alt="薄荷与薄荷山谷"><br><b>薄荷</b> · 雀跃三连<br>好奇，爱追新芽 |
+| <img src="docs/readme/cat2.jpg" width="380" alt="星豆与星糖暮色"><br><b>星豆</b> · 低声长喵<br>沉稳，喜欢看星星 | <img src="docs/readme/cat3.jpg" width="380" alt="橘宝与橘子汽水"><br><b>橘宝</b> · 元气喵<br>活泼，喜欢追尾巴 |
+| <img src="docs/readme/cat4.jpg" width="380" alt="雪团与雪绒云境"><br><b>雪团</b> · 轻声喵<br>温柔，喜欢贴贴 | <img src="docs/readme/cat5.jpg" width="380" alt="乌米与乌米夜航"><br><b>乌米</b> · 好奇喵<br>机灵，喜欢捉迷藏 |
+
+轻点、来回抚摸或长按首页的猫咪，听听它的回应。「猫咪互动声音」使用媒体音量。想让同一只猫早上叫你，记得在闹钟里另选对应的铃声。
+
+## 闹钟响了，怎么玩？
+
+在闹钟里打开「唤醒任务」，选一款小游戏和难度，也可以选「随机一款小游戏」，每次从六款里抽一款。喜欢直接关闹钟，保留普通关闭就好。
+
+| 小游戏 | 怎么玩 | 简单 / 标准 / 挑战 |
+| --- | --- | --- |
+| 猫爪校准 | 指针进入色带时点圆盘，金色得 2 分，绿色得 1 分，失误保留积分 | 2 / 3 / 4 分 |
+| 记住猫爪 | 看四个格子依次亮起，再按原顺序点一遍 | 3 / 5 / 7 步 |
+| 大小切换 | 从四个数里先选最大数，下一轮选最小数，交替进行 | 2 / 3 / 4 轮 |
+| 算一算 | 从四个选项中选出算式的答案 | 1 / 2 / 3 题 |
+| 抓住小鱼 | 在九宫格里点移动的小鱼 | 4 / 7 / 10 次 |
+| 轻摇手机 | 轻轻摇动手机，也可切换到计算题 | 5 / 10 / 15 次 |
+
+<p align="center"><img src="docs/readme/demo1.gif" width="620" alt="猫爪校准玩法示意，指针进入金色区域时点按得 2 分"><br><sub>猫爪校准 · 玩法示意</sub></p>
+
+<details>
+<summary>展开看「记住猫爪」和「大小切换」玩法示意</summary>
+
+![记住猫爪，按亮起的顺序点按](docs/readme/demo2.gif)
+![大小切换，在四个数中交替选择最大和最小](docs/readme/demo3.gif)
+
+</details>
+
+可以先静音练习。新闹钟默认不允许贪睡，开启后每次再睡 5 分钟，最多 5 次。遇到急事，可在任务页面或通知栏使用「紧急停止」。
+
+## 你的闹钟，留在你的手机里
+
+正式版[权限清单](android/app/src/main/AndroidManifest.xml)没有申请联网权限。闹钟、起床记录、偏好和导入的音频保存在本机，无需注册，也不做云同步。
+
+**卸载前请先导出备份。** 在「设置 → 数据与隐私 → 备份与恢复」开启「使用公共目录」，选择文件夹，再点「导出本地备份」。确认文件夹中已有 `MiaomiaoRing.mlb`。重装后选回同一目录，先导入再导出。
+
+[隐私政策](PRIVACY_POLICY.md) · [备份与恢复指南](USER_GUIDE.md#卸载前与重装后)
+
+## 今晚先试响一次
+
+1. **下载安装。** [直接下载 v0.5.2 APK](https://github.com/vicky02aaa/miaomiaoRing/releases/download/v0.5.2/miaomiaoRing-v0.5.2-Android.apk)，或在[最新发布页](https://github.com/vicky02aaa/miaomiaoRing/releases/latest)的 Assets 中选择以 `.apk` 结尾的文件。升级请保留原应用，用同签名 APK 覆盖安装。
+2. **跟着七步向导设置。** 允许通知、精准闹钟和全屏提醒。手机有自启动选项时请放行，电池策略选「无限制」。需要重新设置时，打开「设置 → 权限与后台 · 响铃检查 → 响铃设置向导」。
+3. **锁屏验证。** 点首页「15 秒试响」后锁屏，检查铃声、振动和响铃入口。试响不计入起床记录。
+
+> [!IMPORTANT]
+> 关机期间无法响铃。强行停止应用后，请重新打开并核对下一次闹钟。系统勿扰、后台限制和蓝牙连接都可能影响提醒。普通响铃检查闹钟音量，耳机模式检查媒体音量。Android 8 系列的耳机模式仅振动。
+
+<details>
+<summary>升级兼容、开发环境、源码结构与测试</summary>
 
 ## 从 v0.5.0 或 RC.3 升级
 
-保留原应用，使用同签名 APK 覆盖安装。旧工作日、休息日规则继续生效，编辑时可改为按星期或指定日期。v0.5.1 新增「老吴~内个内个」原音频铃声（用户已确认持有授权），它使用新编号 -19。旧编号 -18 仍播放「猫步晨曲」，六只猫的闹钟改用自然喵声。v0.5.2 增加独立关于页，展示使用说明、隐私与条款、作者信息及发布日期。
+保留原应用，使用同签名 APK 覆盖安装。旧工作日、休息日规则继续生效，编辑时可改为按星期或指定日期。v0.5.1 新增「老吴~内个内个」原音频铃声，它使用新编号 -19。旧编号 -18 仍播放「猫步晨曲」，六只猫的闹钟改用自然喵声。v0.5.2 增加独立关于页，展示使用说明、隐私与条款、作者信息及发布日期。
 
 ## 给开发者
 
@@ -65,10 +131,27 @@ flutter build apk --debug
 | RingService、RingActivity、WakeSession、Player | 锁屏响铃、挑战、输出路由 |
 | LocalBackup、BackupFolder、BackupSwap | 预览、合并、授权目录与失败恢复 |
 
-[源码审计](AUDIT_REPORT.md) · [测试与已知边界](TEST_REPORT.md) · [安装包校验](VERIFICATION.md) · [第三方许可与音频来源](THIRD_PARTY_NOTICES.md)
+[源码审计](AUDIT_REPORT.md) · [测试与已知边界](TEST_REPORT.md) · [v0.5.1 安装包校验](VERIFICATION.md) · [第三方许可与音频来源](THIRD_PARTY_NOTICES.md)
 
-## 许可证
+[查看 v0.5.2 安装包校验值](https://github.com/vicky02aaa/miaomiaoRing/releases/download/v0.5.2/SHA256SUMS-v0.5.2.txt)
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+</details>
 
-[查看 MIT 许可证](LICENSE) · 第三方组件与音频素材遵循各自的[授权条款](THIRD_PARTY_NOTICES.md)。
+## 许可与反馈
+
+项目采用 [MIT 许可证](LICENSE)。第三方组件与音频遵循各自的[授权条款](THIRD_PARTY_NOTICES.md)。
+
+如果闹钟在你的手机上没按时响，欢迎[提交问题](https://github.com/vicky02aaa/miaomiaoRing/issues/new)，写上手机型号、系统版本、应用版本和试响结果，方便我排查。
+
+如果哪天你听到第一声喵就起床了，欢迎回来给喵喵铃点一颗 **Star**。谢谢你让这六只小猫住进你的清晨。
+
+—— [凪](https://github.com/vicky02aaa)
+
+<details>
+<summary>Star 增长记录</summary>
+
+[![喵喵铃 Star 历史](https://api.star-history.com/svg?repos=vicky02aaa/miaomiaoRing&type=Date)](https://star-history.com/#vicky02aaa/miaomiaoRing&Date)
+
+</details>
+
+<img src="docs/readme/night.jpg" width="100%" alt="六只猫咪都睡着了。晚安，明天早上见。">
