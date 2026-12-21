@@ -80,7 +80,7 @@ class AboutPage extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               const Text(
-                '自 v0.5.3 起，项目自有代码采用 Apache-2.0，允许依约商用、修改和再分发。旧版 MIT 授权继续有效。',
+                '自 v0.5.3 起，项目自有代码采用 Apache-2.0，允许依约商用、修改和再分发。',
                 style: bodyStyle,
               ),
               const SizedBox(height: 14),
@@ -101,7 +101,6 @@ class AboutPage extends StatelessWidget {
                 ('版权与署名 · NOTICE', 'NOTICE'),
                 ('品牌与美术 · Brand', 'BRAND.md'),
                 ('组件与音频 · Credits', 'THIRD_PARTY_NOTICES.md'),
-                ('历史许可 · MIT', 'LICENSE-MIT-HISTORY.txt'),
               ])
                 ListTile(
                   contentPadding: EdgeInsets.zero,

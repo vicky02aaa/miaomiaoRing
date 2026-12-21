@@ -139,13 +139,13 @@ flutter build apk --debug
 
 ## 许可与反馈
 
-自 v0.5.3 起，项目自有代码采用 [Apache License 2.0](LICENSE)，允许依约商用、修改与再分发。分发时请附上许可，标明修改并保留适用的[署名信息](NOTICE)。此前已授予的 [MIT 许可](LICENSE-MIT-HISTORY.txt)继续有效。
+自 v0.5.3 起，项目自有代码采用 [Apache License 2.0](LICENSE)，允许依约商用、修改与再分发。分发时请附上许可，标明修改并保留适用的[署名信息](NOTICE)。
 
 欢迎分享六只猫的截图和评测，请注明「喵喵铃 · 凪」和项目地址。品牌、角色美术及音频有各自的授权范围。修改版请明确标注非官方身份。
 
 在 v0.5.3 的「设置 → 关于喵喵铃 → 开源许可与品牌」可离线阅读许可全文。
 
-**English** · Project-owned code is licensed under Apache-2.0 from v0.5.3. Earlier MIT grants remain valid. Separate terms apply to brand assets, artwork and audio.
+**English** · Project-owned code is licensed under Apache-2.0 from v0.5.3. Separate terms apply to brand assets, artwork and audio.
 
 [中英文许可说明 / Licensing](LICENSING.md) · [品牌与美术 / Brand](BRAND.md) · [组件与音频 / Credits](THIRD_PARTY_NOTICES.md)
 

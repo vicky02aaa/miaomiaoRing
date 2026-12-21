@@ -17,7 +17,6 @@ flutter:
   assets:
     - LICENSE
     - NOTICE
-    - LICENSE-MIT-HISTORY.txt
     - BRAND.md
     - LICENSING.md
     - THIRD_PARTY_NOTICES.md

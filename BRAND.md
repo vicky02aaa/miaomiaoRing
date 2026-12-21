@@ -10,7 +10,7 @@
 
 Apache-2.0 不授予将项目名或图标用作自己产品品牌的权利。分发修改版时，建议使用自己的名称和图标，清楚注明「基于喵喵铃修改，非官方版本」。可如实注明来源，请勿暗示官方发布或背书。
 
-这些说明不撤回旧版 MIT 已授予的权利，不限制 Apache-2.0 代码的使用，也不影响法律允许的合理使用。
+这些说明不撤回旧版 已授予的权利，不限制 Apache-2.0 代码的使用，也不影响法律允许的合理使用。
 
 ## English
 
@@ -20,6 +20,6 @@ This guide covers the launcher icon, six cat designs and expressions, scene illu
 
 From v0.5.3, newly introduced standalone artwork owned by the project is excluded from the Apache-2.0 code grant. Except for the display permission above, existing grants and uses allowed by law, obtain permission via the About screen before reusing it in another app, merchandise or asset collection. Third-party terms remain separate.
 
-Apache-2.0 does not grant branding rights. Please distinguish forks with their own names and icons and clearly mark them unofficial. Accurate attribution is welcome. Do not imply endorsement. This policy does not revoke prior MIT grants, restrict Apache-licensed code or limit statutory rights.
+Apache-2.0 does not grant branding rights. Please distinguish forks with their own names and icons and clearly mark them unofficial. Accurate attribution is welcome. Do not imply endorsement. This policy does not revoke prior grants, restrict Apache-licensed code or limit statutory rights.
 
 https://github.com/vicky02aaa/miaomiaoRing

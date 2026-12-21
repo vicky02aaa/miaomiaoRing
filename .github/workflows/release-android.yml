@@ -47,11 +47,11 @@ jobs:
           cp "$sdk" staging/apksigner.jar
           "$(dirname "$sdk")/../aapt" dump badging staging/intermediate.apk > staging/badging.txt
           grep -F "package: name='app.miaomiaoling.alarm.stable' versionCode='33' versionName='0.5.3'" staging/badging.txt
-          for doc in LICENSE NOTICE LICENSING.md BRAND.md THIRD_PARTY_NOTICES.md LICENSE-MIT-HISTORY.txt; do
+          for doc in LICENSE NOTICE LICENSING.md BRAND.md THIRD_PARTY_NOTICES.md; do
             unzip -p staging/intermediate.apk "assets/flutter_assets/$doc" | cmp - "$doc"
           done
           git archive --format=zip --prefix=Miaomiaoling/ -o staging/miaomiaoRing-v0.5.3-source.zip HEAD
-          git archive --format=zip -o staging/miaomiaoRing-v0.5.3-docs.zip HEAD '*.md' docs LICENSE NOTICE LICENSE-MIT-HISTORY.txt
+          git archive --format=zip -o staging/miaomiaoRing-v0.5.3-docs.zip HEAD '*.md' docs LICENSE NOTICE
           cd staging
           sha256sum *.apk *.jar *.zip > checksums.txt
           cat checksums.txt
@@ -60,70 +60,3 @@ jobs:
           name: offline-signing-input
           path: staging/
           retention-days: 7
-
-  release:
-    needs: build-and-release
-    permissions:
-      actions: read
-      contents: write
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      SOURCE: ${{ github.sha }}
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: offline-signing-input
-          path: staging
-      - name: Verify build files
-        run: |
-          set -euo pipefail
-          cd staging
-          sha256sum --check checksums.txt
-          grep -F "package: name='app.miaomiaoling.alarm.stable' versionCode='33' versionName='0.5.3'" badging.txt
-      - name: Prepare source and documentation draft
-        working-directory: staging
-        run: |
-          set -euo pipefail
-          cat > notes.txt <<'NOTES'
-          在「设置 → 关于喵喵铃 → 开源许可与品牌」离线查看许可正文、中英文说明、品牌规范和第三方署名。
-
-          自有代码采用 Apache-2.0，保留旧版 MIT 授权。品牌、美术与音频单独说明。闹钟数据格式不变。
-          NOTES
-          gh release create v0.5.3 --draft --target "$SOURCE" --title '喵喵铃 v0.5.3 · 开源许可与品牌' --notes-file notes.txt miaomiaoRing-v0.5.3-{source,docs}.zip
-      - name: Sign only when the existing Android keystore is configured
-        working-directory: staging
-        env:
-          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: |
-          set -euo pipefail
-          if [[ -z "$KEYSTORE" || -z "$STORE_PASS" || -z "$ALIAS" || -z "$KEY_PASS" ]]; then
-            echo "::notice::Offline signing required. Draft only."
-            exit 0
-          fi
-          unset GH_TOKEN
-          umask 077
-          trap 'rm -f "$RUNNER_TEMP/app.keystore"' EXIT
-          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/app.keystore"
-          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$tools" sign --ks "$RUNNER_TEMP/app.keystore" --ks-key-alias "$ALIAS" --ks-pass env:STORE_PASS --key-pass env:KEY_PASS --out miaomiaoRing-v0.5.3-Android.apk intermediate.apk
-      - name: Verify identity and publish only the signed APK
-        working-directory: staging
-        run: |
-          set -euo pipefail
-          apk=miaomiaoRing-v0.5.3-Android.apk
-          test -f "$apk" || exit 0
-          bin=$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)")
-          "$bin/apksigner" verify --print-certs "$apk" > cert.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042' cert.txt
-          "$bin/zipalign" -c -P 16 4 "$apk"
-          "$bin/aapt" dump permissions "$apk" > permissions.txt
-          if grep -q android.permission.INTERNET permissions.txt; then exit 1; fi
-          sha256sum "$apk" miaomiaoRing-v0.5.3-{source,docs}.zip > SHA256SUMS-v0.5.3.txt
-          gh release upload v0.5.3 "$apk" SHA256SUMS-v0.5.3.txt
-          gh release edit v0.5.3 --draft=false
