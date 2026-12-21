@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'model.dart';
 
-const appReleaseDate = '2026年12月18日';
+const appReleaseDate = '2026年12月22日';
 
 String appVersionLabel(String version) =>
     '喵喵铃 v$version · 发布于 $appReleaseDate';
@@ -56,7 +56,7 @@ class AboutPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                '项目源码公开，可供大家学习与体验。正式许可协议后续补充。',
+                '喵喵铃免费、无广告，无需账号。你可以选择喜欢的猫咪，也可以直接关闭闹钟或设置唤醒任务。',
                 style: bodyStyle,
               ),
               const SizedBox(height: 12),
@@ -70,17 +70,17 @@ class AboutPage extends StatelessWidget {
             section([
               const SizedBox(height: 4),
               const Text(
-                '喵喵铃免费开放，目前供大家个人学习与体验。欢迎自行体验学习，但请不要将本软件用于商业用途，也不要进行恶意的二次打包分发。项目的正式许可协议后续会补充完善，后续的使用、分发相关规范，以更新后的协议内容为准。',
+                '应用按现状提供，不作担保。重要日程前，请先锁屏试响，确认声音、振动和提醒入口。',
                 style: bodyStyle,
               ),
               const SizedBox(height: 14),
               const Text(
-                '软件产生的闹钟配置、个人设置以及历史记录等全部数据，都只会保存在你的设备本地，不会上传到任何远程服务器，不用担心数据外流。',
+                '闹钟、偏好、历史记录和导入的音频只保存在设备上。应用不申请联网权限。卸载前，请手动导出备份到公共目录。',
                 style: bodyStyle,
               ),
               const SizedBox(height: 14),
               const Text(
-                '本应用以当前状态提供给大家使用。作者会尽力维护程序稳定可用，但无法保证软件在所有设备、所有系统环境下都完全不出问题。如果有重要的日程需要依靠闹钟提醒，建议你提前核对好闹钟时间、应用权限以及系统相关设置，并且预先测试响铃是否正常。请合理安排使用。',
+                '自 v0.5.3 起，项目自有代码采用 Apache-2.0，允许依约商用、修改和再分发。旧版 MIT 授权继续有效。',
                 style: bodyStyle,
               ),
               const SizedBox(height: 14),
@@ -88,6 +88,51 @@ class AboutPage extends StatelessWidget {
               const SizedBox(height: 4),
               const SelectableText(_repository, style: bodyStyle),
               const SizedBox(height: 6),
+            ]),
+            heading('开源许可与品牌'),
+            section([
+              const Text(
+                '欢迎分享截图和评测，请注明来源。品牌、猫咪美术与第三方音频另有说明，修改版请明确标注非官方身份。',
+                style: bodyStyle,
+              ),
+              for (final item in const [
+                ('许可说明 · 中文 / English', 'LICENSING.md'),
+                ('Apache License 2.0', 'LICENSE'),
+                ('版权与署名 · NOTICE', 'NOTICE'),
+                ('品牌与美术 · Brand', 'BRAND.md'),
+                ('组件与音频 · Credits', 'THIRD_PARTY_NOTICES.md'),
+                ('历史许可 · MIT', 'LICENSE-MIT-HISTORY.txt'),
+              ])
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(item.$1),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    final text = await rootBundle.loadString(item.$2);
+                    if (!context.mounted) return;
+                    await Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (_) => Scaffold(
+                          appBar: AppBar(title: Text(item.$1)),
+                          body: SafeArea(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.all(20),
+                              child: SelectableText(text, style: bodyStyle),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              TextButton(
+                onPressed: () => showLicensePage(
+                  context: context,
+                  applicationName: '喵喵铃',
+                  applicationVersion: version,
+                ),
+                child: const Text('查看依赖库许可证'),
+              ),
             ]),
             heading('作者信息'),
             section([

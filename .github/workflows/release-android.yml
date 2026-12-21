@@ -1,4 +1,4 @@
-name: Build for local signing of Android v0.5.2
+name: Build for local signing of Android v0.5.3
 
 on:
   workflow_dispatch:
@@ -46,8 +46,12 @@ jobs:
           sdk="$(find "$ANDROID_HOME/build-tools" -name apksigner.jar | sort -V | tail -1)"
           cp "$sdk" staging/apksigner.jar
           "$(dirname "$sdk")/../aapt" dump badging staging/intermediate.apk > staging/badging.txt
-          git archive --format=zip --prefix=Miaomiaoling/ -o staging/miaomiaoRing-v0.5.2-source.zip HEAD
-          git archive --format=zip -o staging/miaomiaoRing-v0.5.2-docs.zip HEAD '*.md' docs
+          grep -F "package: name='app.miaomiaoling.alarm.stable' versionCode='33' versionName='0.5.3'" staging/badging.txt
+          for doc in LICENSE NOTICE LICENSING.md BRAND.md THIRD_PARTY_NOTICES.md LICENSE-MIT-HISTORY.txt; do
+            unzip -p staging/intermediate.apk "assets/flutter_assets/$doc" | cmp - "$doc"
+          done
+          git archive --format=zip --prefix=Miaomiaoling/ -o staging/miaomiaoRing-v0.5.3-source.zip HEAD
+          git archive --format=zip -o staging/miaomiaoRing-v0.5.3-docs.zip HEAD '*.md' docs LICENSE NOTICE LICENSE-MIT-HISTORY.txt
           cd staging
           sha256sum *.apk *.jar *.zip > checksums.txt
           cat checksums.txt

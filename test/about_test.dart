@@ -5,11 +5,32 @@ import 'package:miaomiaoling/about.dart';
 import 'package:miaomiaoling/model.dart';
 
 void main() {
+  testWidgets('离线打开 Apache 许可正文', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: AboutPage(version: '0.5.3')),
+    );
+    final entry = find.text('Apache License 2.0');
+    await tester.scrollUntilVisible(
+      entry,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(entry);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await rootBundle.loadString('LICENSE');
+    });
+    await tester.pumpAndSettle();
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Grant of Patent License'), findsOneWidget);
+  });
+
   testWidgets('关于页展示介绍、使用说明、作者和版本发布日期', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         scaffoldMessengerKey: messenger,
-        home: const AboutPage(version: '0.5.2'),
+        home: const AboutPage(version: '0.5.3'),
       ),
     );
     await tester.pumpAndSettle();
@@ -48,12 +69,12 @@ void main() {
     expect(find.textContaining('企鹅号 2959226819'), findsOneWidget);
     expect(find.byType(CircleAvatar), findsNothing);
     await tester.scrollUntilVisible(
-      find.textContaining('喵喵铃 v0.5.2 · 发布于 2026年12月18日'),
+      find.textContaining('喵喵铃 v0.5.3 · 发布于 2026年12月22日'),
       300,
       scrollable: scrollable,
     );
     expect(
-      find.textContaining('喵喵铃 v0.5.2 · 发布于 2026年12月18日'),
+      find.textContaining('喵喵铃 v0.5.3 · 发布于 2026年12月22日'),
       findsOneWidget,
     );
   });
@@ -75,7 +96,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         scaffoldMessengerKey: messenger,
-        home: const AboutPage(version: '0.5.2'),
+        home: const AboutPage(version: '0.5.3'),
       ),
     );
     await tester.pumpAndSettle();
