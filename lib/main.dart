@@ -1337,7 +1337,7 @@ class _TutorialState extends State<Tutorial> {
     (
       Icons.snooze_rounded,
       '小睡与贪睡',
-      '首页 Zzz 直接添加一次小睡。贪睡用于响铃之后，新闹钟默认 0 次。在「响铃与贪睡」中最多选 5 次，每次固定 5 分钟。',
+      '首页 Zzz 直接添加一次小睡。贪睡用于响铃之后，新闹钟默认 3 次，可关闭。在「响铃与贪睡」中最多选 5 次，每次固定 5 分钟。',
     ),
     (
       Icons.extension_rounded,

@@ -5,10 +5,12 @@ import 'package:miaomiaoling/model.dart';
 import 'package:miaomiaoling/guide.dart';
 
 void main() {
-  test('默认不允许贪睡，旧版上限为五次', () {
+  test('新闹钟默认贪睡三次，旧版上限为五次', () {
     const a = Alarm(hour: 6, minute: 30);
-    expect(a.limit, 0);
-    expect(a.snooze, 0);
+    expect(a.limit, 3);
+    expect(a.snooze, 5);
+    expect(snoozeCount({'snooze': 5, 'limit': 3}), 3);
+    expect(napAlarm(DateTime(2026, 12, 22), 20).limit, 0);
     expect(snoozeCount({'snooze': 10, 'limit': 10}), 5);
     expect(snoozeCount({'snooze': 0, 'limit': 2}), 0);
   });

@@ -56,7 +56,7 @@ class AboutPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                '喵喵铃免费、无广告，无需账号。你可以选择喜欢的猫咪，也可以直接关闭闹钟或设置唤醒任务。',
+                '喵喵铃免费、无广告，无需账号。你可以选择喜欢的猫咪，也可以直接关闭闹钟或设置唤醒任务。新建闹钟默认可贪睡 3 次，每次 5 分钟。在「响铃与贪睡」中可关闭或设为 1 到 5 次。已有闹钟保留原设置。',
                 style: bodyStyle,
               ),
               const SizedBox(height: 12),

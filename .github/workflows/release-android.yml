@@ -1,4 +1,4 @@
-name: Build for local signing of Android v0.5.3
+name: Android v0.5.3 · default snooze 3
 
 on:
   workflow_dispatch:

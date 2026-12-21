@@ -122,9 +122,9 @@ class Alarm {
     this.skip = '',
     this.reminder = 0,
     this.tone = 0,
-    this.snooze = 0,
+    this.snooze = 5,
     this.tasks = const [],
-    this.limit = 0,
+    this.limit = 3,
     this.used = 0,
     this.duration = 10,
     this.fadeMode = 0,
@@ -425,6 +425,8 @@ Alarm napAlarm(DateTime start, int minutes) {
       ? end
       : end.add(const Duration(minutes: 1));
   return Alarm(
+    snooze: 0,
+    limit: 0,
     hour: d.hour,
     minute: d.minute,
     mode: 'date',
