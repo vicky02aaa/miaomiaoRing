@@ -1,4 +1,4 @@
-name: Android v0.5.3 · unlock and snooze
+name: Android v0.5.4 · About and support
 
 on:
   workflow_dispatch:
@@ -48,12 +48,12 @@ jobs:
           sdk="$(find "$ANDROID_HOME/build-tools" -name apksigner.jar | sort -V | tail -1)"
           cp "$sdk" staging/apksigner.jar
           "$(dirname "$sdk")/../aapt" dump badging staging/intermediate.apk > staging/badging.txt
-          grep -F "package: name='app.miaomiaoling.alarm.stable' versionCode='33' versionName='0.5.3'" staging/badging.txt
-          for doc in LICENSE NOTICE LICENSING.md BRAND.md THIRD_PARTY_NOTICES.md; do
+          grep -F "package: name='app.miaomiaoling.alarm.stable' versionCode='34' versionName='0.5.4'" staging/badging.txt
+          for doc in assets/support/wechat.png assets/support/alipay.jpg LICENSE NOTICE LICENSING.md BRAND.md THIRD_PARTY_NOTICES.md; do
             unzip -p staging/intermediate.apk "assets/flutter_assets/$doc" | cmp - "$doc"
           done
-          git archive --format=zip --prefix=Miaomiaoling/ -o staging/miaomiaoRing-v0.5.3-source.zip HEAD
-          git archive --format=zip -o staging/miaomiaoRing-v0.5.3-docs.zip HEAD '*.md' docs LICENSE NOTICE
+          git archive --format=zip --prefix=Miaomiaoling/ -o staging/miaomiaoRing-v0.5.4-source.zip HEAD
+          git archive --format=zip -o staging/miaomiaoRing-v0.5.4-docs.zip HEAD '*.md' docs LICENSE NOTICE
           cd staging
           sha256sum *.apk *.jar *.zip > checksums.txt
           cat checksums.txt

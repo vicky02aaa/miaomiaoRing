@@ -1,7 +1,7 @@
 name: miaomiaoling
 description: 喵喵铃 · 离线手机闹钟
 publish_to: 'none'
-version: 0.5.3+33
+version: 0.5.4+34
 environment:
   sdk: ">=3.10.0 <4.0.0"
 dependencies:
@@ -20,3 +20,5 @@ flutter:
     - BRAND.md
     - LICENSING.md
     - THIRD_PARTY_NOTICES.md
+    - assets/support/wechat.png
+    - assets/support/alipay.jpg

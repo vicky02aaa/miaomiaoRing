@@ -5,39 +5,55 @@ import 'package:miaomiaoling/about.dart';
 import 'package:miaomiaoling/model.dart';
 
 void main() {
-  testWidgets('离线打开 Apache 许可正文', (tester) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: AboutPage(version: '0.5.3')),
-    );
-    final entry = find.text('Apache License 2.0');
-    await tester.scrollUntilVisible(
-      entry,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(entry);
-    await tester.pumpAndSettle();
-    final license = await tester.runAsync(() async {
-      final text = await rootBundle.loadString('LICENSE');
-      await tester.tap(entry);
-      await Future<void>.delayed(Duration.zero);
-      return text;
+  testWidgets('关于页精简介绍，点星星打开仓库，支持作者可查看两种收款码', (tester) async {
+    String? method;
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(Book.bridge, (call) async {
+      method = call.method;
+      return null;
     });
-    await tester.pumpAndSettle();
-    expect(license, contains('Grant of Patent License'));
-    expect(
-      find.byWidgetPredicate(
-        (widget) => widget is SelectableText && widget.data == license,
-      ),
-      findsOneWidget,
+    addTearDown(() => messenger.setMockMethodCallHandler(Book.bridge, null));
+    await tester.pumpWidget(
+      const MaterialApp(home: AboutPage(version: '0.5.4')),
     );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('猫爪校准'), findsOneWidget);
+    expect(find.textContaining('默认可贪睡'), findsNothing);
+    Future<void> visit(String label) async {
+      final target = find.text(label);
+      await tester.scrollUntilVisible(
+        target,
+        140,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await visit('点个小🌟');
+    expect(method, 'openRepository');
+    expect(find.text('开源许可与品牌'), findsNothing);
+    await visit('支持作者');
+    expect(find.text('微信支付'), findsOneWidget);
+    expect(find.text('支付宝'), findsOneWidget);
+    expect(find.byType(Image), findsNWidgets(2));
+    for (final path in [
+      'assets/support/wechat.png',
+      'assets/support/alipay.jpg',
+    ]) {
+      final data = await tester.runAsync(() => rootBundle.load(path));
+      expect(data!.lengthInBytes, greaterThan(1000));
+    }
   });
 
   testWidgets('关于页展示介绍、使用说明、作者和版本发布日期', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         scaffoldMessengerKey: messenger,
-        home: const AboutPage(version: '0.5.3'),
+        home: const AboutPage(version: '0.5.4'),
       ),
     );
     await tester.pumpAndSettle();
@@ -76,14 +92,11 @@ void main() {
     expect(find.textContaining('企鹅号 2959226819'), findsOneWidget);
     expect(find.byType(CircleAvatar), findsNothing);
     await tester.scrollUntilVisible(
-      find.textContaining('喵喵铃 v0.5.3 · 发布于 2026年12月22日'),
+      find.textContaining('喵喵铃 v0.5.4 · 发布于 2026年12月22日'),
       300,
       scrollable: scrollable,
     );
-    expect(
-      find.textContaining('喵喵铃 v0.5.3 · 发布于 2026年12月22日'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('喵喵铃 v0.5.4 · 发布于 2026年12月22日'), findsOneWidget);
   });
 
   testWidgets('复制反馈企鹅号到剪贴板', (tester) async {
@@ -103,7 +116,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         scaffoldMessengerKey: messenger,
-        home: const AboutPage(version: '0.5.3'),
+        home: const AboutPage(version: '0.5.4'),
       ),
     );
     await tester.pumpAndSettle();

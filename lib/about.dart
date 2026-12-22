@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import 'model.dart';
 
 const appReleaseDate = '2026年12月22日';
 
-String appVersionLabel(String version) =>
-    '喵喵铃 v$version · 发布于 $appReleaseDate';
+String appVersionLabel(String version) => '喵喵铃 v$version · 发布于 $appReleaseDate';
 
 class AboutPage extends StatelessWidget {
   final String version;
@@ -49,107 +49,58 @@ class AboutPage extends StatelessWidget {
           children: [
             heading('软件介绍'),
             section([
-              const SizedBox(height: 4),
               const Text(
-                '喵喵铃是一款闹钟与唤醒小游戏应用，帮助赖床用户通过完成指定任务关闭闹钟，逐步清醒起床。',
+                '喵喵铃是一款有猫咪陪伴的离线闹钟。你可以为不同的日子设置闹钟，挑选喜欢的猫咪、场景和铃声，也可以随时安排一次小睡。',
                 style: bodyStyle,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               const Text(
-                '喵喵铃免费、无广告，无需账号。你可以选择喜欢的猫咪，也可以直接关闭闹钟或设置唤醒任务。新建闹钟默认可贪睡 2 次，每次 5 分钟。在「响铃与贪睡」中可关闭或设为 1 到 5 次。已有闹钟保留原设置。',
+                '担心睡迷糊了随手关掉闹钟？试试抓住小鱼、记住猫爪或猫爪校准。完成挑战再关铃，起床后还能在历史记录里回顾每天的表现。',
                 style: bodyStyle,
               ),
-              const SizedBox(height: 12),
-              const Text(
-                '响铃时可在锁屏查看通知。开启「解锁时后台自动打开」并允许上层显示后，解锁时若仍在响铃，应用会尝试打开响铃页。若系统拦截，可点悬浮卡片或通知进入。',
-                style: bodyStyle,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '互动喵声素材：Yair Haklai · Audio file of cat meowing.ogg，Wikimedia Commons，CC BY-SA 4.0。',
-                style: bodyStyle.copyWith(color: scheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 6),
             ]),
             heading('使用条款与隐私'),
             section([
-              const SizedBox(height: 4),
               const Text(
-                '应用按现状提供，不作担保。重要日程前，请先锁屏试响，确认声音、振动和提醒入口。',
+                '喵喵铃免费、无广告，无需账号。闹钟、起床记录和导入的铃声保存在本机。卸载前请先导出备份。',
                 style: bodyStyle,
               ),
-              const SizedBox(height: 14),
-              const Text(
-                '闹钟、偏好、历史记录和导入的音频只保存在设备上。应用不申请联网权限。卸载前，请手动导出备份到公共目录。',
-                style: bodyStyle,
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                '自 v0.5.3 起，项目自有代码采用 Apache-2.0，允许依约商用、修改和再分发。',
-                style: bodyStyle,
-              ),
-              const SizedBox(height: 14),
-              const Text('项目仓库', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              const SelectableText(_repository, style: bodyStyle),
-              const SizedBox(height: 6),
-            ]),
-            heading('开源许可与品牌'),
-            section([
-              const Text(
-                '欢迎分享截图和评测，请注明来源。品牌、猫咪美术与第三方音频另有说明，修改版请明确标注非官方身份。',
-                style: bodyStyle,
-              ),
-              for (final item in const [
-                ('许可说明 · 中文 / English', 'LICENSING.md'),
-                ('Apache License 2.0', 'LICENSE'),
-                ('版权与署名 · NOTICE', 'NOTICE'),
-                ('品牌与美术 · Brand', 'BRAND.md'),
-                ('组件与音频 · Credits', 'THIRD_PARTY_NOTICES.md'),
-              ])
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(item.$1),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () async {
-                    final text = await rootBundle.loadString(item.$2);
-                    if (!context.mounted) return;
-                    await Navigator.of(context).push<void>(
-                      MaterialPageRoute<void>(
-                        builder: (_) => Scaffold(
-                          appBar: AppBar(title: Text(item.$1)),
-                          body: SafeArea(
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.all(20),
-                              child: SelectableText(text, style: bodyStyle),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              TextButton(
-                onPressed: () => showLicensePage(
-                  context: context,
-                  applicationName: '喵喵铃',
-                  applicationVersion: version,
-                ),
-                child: const Text('查看依赖库许可证'),
-              ),
+              const SizedBox(height: 10),
+              const Text('应用按现状提供。重要日程前，建议先锁屏试响，确认提醒正常。', style: bodyStyle),
             ]),
             heading('作者信息'),
             section([
-              const SizedBox(height: 4),
-              const Text('作者署名', style: TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 3),
-              const Text('凪', style: bodyStyle),
-              const SizedBox(height: 12),
-              const Text('GitHub 用户名', style: TextStyle(fontWeight: FontWeight.w600)),
+              const Text('凪', style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 3),
               const SelectableText('vicky02aaa', style: bodyStyle),
+              const Divider(height: 24),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'GitHub 项目地址',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  TextButton(
+                    key: const ValueKey('open-repository'),
+                    onPressed: () async {
+                      try {
+                        await Book.bridge.invokeMethod<void>('openRepository');
+                      } on PlatformException {
+                        tip('无法打开链接，请复制下方地址到浏览器');
+                      }
+                    },
+                    child: const Text('点个小🌟'),
+                  ),
+                ],
+              ),
+              const SelectableText(_repository, style: bodyStyle),
               const SizedBox(height: 12),
-              const Text('反馈与联系', style: TextStyle(fontWeight: FontWeight.w600)),
+              const Text(
+                '反馈与联系',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
               const SizedBox(height: 3),
               Row(
                 children: [
@@ -167,7 +118,19 @@ class AboutPage extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const Divider(height: 16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  Icons.favorite_border_rounded,
+                  color: scheme.primary,
+                ),
+                title: const Text('支持作者'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(builder: (_) => const SupportPage()),
+                ),
+              ),
             ]),
             Padding(
               padding: const EdgeInsets.only(top: 18),
@@ -175,7 +138,10 @@ class AboutPage extends StatelessWidget {
                 child: Text(
                   appVersionLabel(version),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
                 ),
               ),
             ),
@@ -184,4 +150,71 @@ class AboutPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class SupportPage extends StatelessWidget {
+  const SupportPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('支持作者')),
+    body: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(
+              children: [
+                const Text(
+                  '谢谢你喜欢喵喵铃。支持完全自愿，所有功能都可以免费使用。',
+                  style: TextStyle(height: 1.6),
+                ),
+                const SizedBox(height: 8),
+                const Text('点图片可放大，付款前请核对收款人。'),
+                for (final item in const [
+                  ('微信支付', 'assets/support/wechat.png'),
+                  ('支付宝', 'assets/support/alipay.jpg'),
+                ]) ...[
+                  const SizedBox(height: 22),
+                  Text(item.$1, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Semantics(
+                    label: '放大${item.$1}收款码',
+                    button: true,
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(
+                          builder: (_) => Scaffold(
+                            appBar: AppBar(title: Text(item.$1)),
+                            body: SafeArea(
+                              child: InteractiveViewer(
+                                maxScale: 4,
+                                child: Center(
+                                  child: Image.asset(
+                                    item.$2,
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      child: Image.asset(
+                        item.$2,
+                        width: double.infinity,
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

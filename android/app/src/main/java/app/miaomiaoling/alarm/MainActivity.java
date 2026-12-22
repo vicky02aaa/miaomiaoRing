@@ -264,6 +264,10 @@ public final class MainActivity extends FlutterActivity {
                 case "exact": if(Build.VERSION.SDK_INT>=31) settings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);break;
                 case "full": if(Build.VERSION.SDK_INT>=34) settings(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);break;
                 case "battery": settings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);break;
+                case "openRepository":
+                    startActivity(new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://github.com/vicky02aaa/miaomiaoRing")));
+                    result.success(null);return;
                 case "details": settings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);break;
                 case "hidePower": book.store.edit().putBoolean("hidePower",(boolean)call.arguments).apply();break;
                 case "pin": book.store.edit().putBoolean("pin",(boolean)call.arguments).apply();break;

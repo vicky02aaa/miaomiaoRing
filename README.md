@@ -145,7 +145,7 @@ flutter build apk --debug
 
 欢迎分享六只猫的截图和评测，请注明「喵喵铃 · 凪」和项目地址。品牌、角色美术及音频有各自的授权范围。修改版请明确标注非官方身份。
 
-在 v0.5.3 的「设置 → 关于喵喵铃 → 开源许可与品牌」可离线阅读许可全文。
+在「设置 → 关于喵喵铃 → 作者信息」点「点个小🌟」可打开 GitHub 仓库。「支持作者」提供微信与支付宝收款码，完全自愿，不影响任何功能。
 
 **English** · Project-owned code is licensed under Apache-2.0 from v0.5.3. Separate terms apply to brand assets, artwork and audio.
 
