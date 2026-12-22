@@ -9,8 +9,8 @@ jobs:
   sign:
     runs-on: ubuntu-latest
     env:
-      SOURCE: b64b1b454795dfcb393c3c959397518cffbb6859
-      BUILD: '50875634933'
+      SOURCE: 6ebb7fcf35be678c968fed07a1c772c59a79bd2f
+      BUILD: '50982593414'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,7 +32,7 @@ jobs:
           sha256sum -c checksums.txt
           cat checksums.txt
           grep -F "package: name='app.miaomiaoling.alarm.stable' versionCode='33' versionName='0.5.3'" badging.txt
-          unzip -p miaomiaoRing-v0.5.3-source.zip Miaomiaoling/lib/model.dart | grep -F 'this.limit = 3,'
+          unzip -p miaomiaoRing-v0.5.3-source.zip Miaomiaoling/lib/model.dart | grep -F 'this.limit = 2,'
           if unzip -Z1 intermediate.apk | grep -i 'LICENSE-MIT-HISTORY' > matches; then exit 1; fi
       - name: Assemble with Android SDK apksig
         id: sign

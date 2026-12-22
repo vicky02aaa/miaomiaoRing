@@ -12,6 +12,7 @@ public class Offline {
   static final Base64.Encoder enc = Base64.getEncoder();
   static final Base64.Decoder dec = Base64.getDecoder();
   static class ExternalKey implements PrivateKey, RSAKey {
+    public java.security.spec.AlgorithmParameterSpec getParams(){return null;}
     public String getAlgorithm(){return "RSA";}
     public String getFormat(){return null;}
     public byte[] getEncoded(){return null;}
