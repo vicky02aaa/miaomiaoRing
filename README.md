@@ -12,7 +12,7 @@
 
 Android 8.0+　·　无广告　·　无需账号　·　离线可用
 
-<a href="https://github.com/vicky02aaa/miaomiaoRing/releases/download/v0.5.3/miaomiaoRing-v0.5.3-Android.apk"><img src="docs/readme/download.svg" width="288" alt="下载喵喵铃 v0.5.3 Android APK"></a>
+<a href="https://github.com/vicky02aaa/miaomiaoRing/releases/download/v0.5.4/miaomiaoRing-v0.5.4-Android.apk"><img src="docs/readme/download.svg" width="288" alt="下载喵喵铃 v0.5.4 Android APK"></a>
 
 [最新正式版](https://github.com/vicky02aaa/miaomiaoRing/releases/latest)　·　[使用指南](USER_GUIDE.md)　·　[更新日志](CHANGELOG.md)　·　[问题反馈](https://github.com/vicky02aaa/miaomiaoRing/issues)
 
@@ -98,7 +98,7 @@ Android 8.0+　·　无广告　·　无需账号　·　离线可用
 
 响铃时可在锁屏查看通知。开启「解锁时后台自动打开」并允许上层显示后，解锁时若仍在响铃，应用会尝试打开响铃页。若系统拦截，可点悬浮卡片或通知进入。 未授权悬浮窗时，提醒方式取决于系统通知设置。
 
-1. **下载安装。** [直接下载 v0.5.3 APK](https://github.com/vicky02aaa/miaomiaoRing/releases/download/v0.5.3/miaomiaoRing-v0.5.3-Android.apk)，或在[最新发布页](https://github.com/vicky02aaa/miaomiaoRing/releases/latest)的 Assets 中选择以 `.apk` 结尾的文件。升级请保留原应用，用同签名 APK 覆盖安装。
+1. **下载安装。** [直接下载 v0.5.4 APK](https://github.com/vicky02aaa/miaomiaoRing/releases/download/v0.5.4/miaomiaoRing-v0.5.4-Android.apk)，或在[最新发布页](https://github.com/vicky02aaa/miaomiaoRing/releases/latest)的 Assets 中选择以 `.apk` 结尾的文件。升级请保留原应用，用同签名 APK 覆盖安装。
 2. **跟随响铃设置向导。** 建议配置为自启动，保障服务持续可用。允许精确闹钟、响铃通知和全屏提醒，检查「锁屏显示」与「后台弹出界面」。允许「显示在其他应用上层」后，可使用悬浮卡片和解锁跳转。向导支持上一步、下一步，未确认项会保留为待检查。需要重新设置时，打开「设置 → 权限与后台 · 响铃检查 → 响铃设置向导」。
 3. **锁屏验证。** 点首页「15 秒试响」后锁屏，检查铃声、振动和响铃入口。试响不计入起床记录。
 
@@ -133,9 +133,9 @@ flutter build apk --debug
 | RingService、RingActivity、WakeSession、Player | 锁屏响铃、挑战、输出路由 |
 | LocalBackup、BackupFolder、BackupSwap | 预览、合并、授权目录与失败恢复 |
 
-[源码审计](AUDIT_REPORT.md) · [测试与已知边界](TEST_REPORT.md) · [v0.5.3 安装包校验](VERIFICATION.md) · [第三方许可与音频来源](THIRD_PARTY_NOTICES.md)
+[源码审计](AUDIT_REPORT.md) · [测试与已知边界](TEST_REPORT.md) · [v0.5.4 安装包校验](VERIFICATION.md) · [第三方许可与音频来源](THIRD_PARTY_NOTICES.md)
 
-[查看 v0.5.3 安装包校验值](https://github.com/vicky02aaa/miaomiaoRing/releases/download/v0.5.3/SHA256SUMS-v0.5.3.txt)
+[查看 v0.5.4 安装包校验值](https://github.com/vicky02aaa/miaomiaoRing/releases/download/v0.5.4/SHA256SUMS-v0.5.4.txt)
 
 </details>
 

@@ -1,5 +1,9 @@
 # 喵喵铃测试与兼容性报告
 
+## v0.5.4 · 2026-12-22
+
+[构建](https://github.com/vicky02aaa/miaomiaoRing/actions/runs/50988642726)通过静态分析与 60 项 Flutter 测试。关于页覆盖项目链接调用、支持作者导航、两张图片资源加载。安装包中的收款图与原文件逐字节一致。[发布](https://github.com/vicky02aaa/miaomiaoRing/actions/runs/50989775167)通过原证书核对、v2/v3 验签、对齐和无联网权限检查。未进行真机跳转、扫码或付款测试。
+
 ## v0.5.3 · 2026-12-22
 
 [构建与测试](https://github.com/vicky02aaa/miaomiaoRing/actions/runs/50982593414)对应提交 6ebb7fc。Flutter 静态分析通过，60 项测试通过，另验证 32 种启动条件组合和 5 个通知名称。覆盖新闹钟默认贪睡 2 次、快速小睡、向导前后切换、权限确认和离线许可阅读。
