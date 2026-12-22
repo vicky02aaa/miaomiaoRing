@@ -70,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           endpoint="repos/$GITHUB_REPOSITORY/releases/491681875"
-          test "$(gh api "$endpoint" --jq '.tag_name + ":" + (.draft|tostring)')" = "v0.5.3:true"
+          gh api "$endpoint" | jq -e '.draft and (.tag_name=="v0.5.3" or .tag_name=="untagged-6677aad1d7cb996c38e9")'
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$SOURCE"
           cat > notes.txt <<'NOTES'
           ### 这次更新
@@ -85,7 +85,7 @@ jobs:
           ### 验证
           Flutter 静态分析与自动化测试通过，已核对包名、版本、正式证书、APK v2/v3 签名、对齐与无联网权限。尚未在实体手机上验证覆盖升级与锁屏跳转。
           NOTES
-          gh api -X PATCH "$endpoint" -f target_commitish="$SOURCE" -f name="喵喵铃 v0.5.3 · 解锁提醒与开源许可" -F body=@notes.txt --silent
+          gh api -X PATCH "$endpoint" -f tag_name=v0.5.3 -f target_commitish="$SOURCE" -f name="喵喵铃 v0.5.3 · 解锁提醒与开源许可" -F body=@notes.txt --silent
           for file in miaomiaoRing-v0.5.3-* SHA256SUMS-v0.5.3.txt; do
             gh api "$endpoint" > existing.json
             old=$(jq -r --arg f "$file" '.assets[] | select(.name==$f) | .id' existing.json)
@@ -98,4 +98,4 @@ jobs:
             test "sha256:$(sha256sum "$file" | cut -d' ' -f1)" = "$(jq -r --arg file "$file" '.assets[] | select(.name==$file) | .digest' draft.json)"
           done
           test "$(jq -r .target_commitish draft.json)" = "$SOURCE"
-          gh api -X PATCH "$endpoint" -F draft=false -f make_latest=true --jq .html_url
+          gh api -X PATCH "$endpoint" -f tag_name=v0.5.3 -f target_commitish="$SOURCE" -F draft=false -f make_latest=true --jq .html_url
