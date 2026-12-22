@@ -3,7 +3,7 @@ on:
   push:
     branches: [release/offline-054]
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   sign:
@@ -62,3 +62,31 @@ jobs:
           mv "$apk" staging/
           cd staging
           sha256sum miaomiaoRing-v0.5.4-* | tee SHA256SUMS-v0.5.4.txt
+      - name: Publish verified v0.5.4
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: staging
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$SOURCE"
+          cat > notes.txt <<'NOTES'
+          ### 关于喵喵铃
+          - 软件介绍改为猫咪伙伴、闹钟、小睡、唤醒小游戏和起床记录，去掉重复的设置说明和许可列表。
+          - 点 GitHub 地址旁的「点个小🌟」可打开项目仓库，是否 Star 由你决定。
+          - 「作者信息 → 支持作者」可以查看和放大微信与支付宝收款图片。支持完全自愿，所有功能继续免费。
+
+          ### 安装
+          下载 **miaomiaoRing-v0.5.4-Android.apk**。沿用原包名和签名，可保留旧版数据覆盖安装。建议更新后锁屏试响一次。
+
+          ### 验证
+          通过静态分析、Flutter 测试、APK v2/v3 验签、无联网权限检查及两张图片的原文件比对。未在真机上验证外部浏览器跳转和扫码，未进行支付。
+          NOTES
+          endpoint="repos/$GITHUB_REPOSITORY/releases"
+          gh api -X POST "$endpoint" -f tag_name=v0.5.4 -f target_commitish="$SOURCE" -f name='喵喵铃 v0.5.4 · 关于与支持作者' -F draft=true -F body=@notes.txt > draft.json
+          id=$(jq -r .id draft.json)
+          for file in miaomiaoRing-v0.5.4-* SHA256SUMS-v0.5.4.txt; do
+            curl --fail-with-body -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" --data-binary "@$file" "https://uploads.github.com/$endpoint/$id/assets?name=$file" -o asset.json
+            test "sha256:$(sha256sum "$file" | cut -d' ' -f1)" = "$(jq -r .digest asset.json)"
+          done
+          gh api -X PATCH "$endpoint/$id" -f tag_name=v0.5.4 -f target_commitish="$SOURCE" -F draft=false -f make_latest=true --jq .html_url
