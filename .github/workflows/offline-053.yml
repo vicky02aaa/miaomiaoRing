@@ -52,7 +52,8 @@ jobs:
           apk=miaomiaoRing-v0.5.3-Android.apk
           bin=$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)")
           "$bin/apksigner" verify --verbose --print-certs "$apk" | tee cert.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042' cert.txt
+          grep -Fx 'Number of signers: 1' cert.txt
+          grep -Ex '(V3[.]0 Signer:|Signer #1) certificate SHA-256 digest: b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042' cert.txt
           grep -E 'Verified using v2 .*: true' cert.txt
           grep -E 'Verified using v3 .*: true' cert.txt
           "$bin/zipalign" -c -P 16 4 "$apk"
