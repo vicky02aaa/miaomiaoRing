@@ -124,7 +124,7 @@ class Alarm {
     this.tone = 0,
     this.snooze = 5,
     this.tasks = const [],
-    this.limit = 3,
+    this.limit = 2,
     this.used = 0,
     this.duration = 10,
     this.fadeMode = 0,
@@ -251,7 +251,7 @@ class Book extends ChangeNotifier {
       hidePower = false;
   int systemAt = 0, arrived = 0, due = 0;
   bool intro = true, guided = true, cardChoice = false, hideCard = false;
-  String startup = '';
+  String startup = '', lockDisplay = '', popup = '';
   String brand = '';
   List<Map> events = [];
   String stage = '';
@@ -326,6 +326,8 @@ class Book extends ChangeNotifier {
       intro = r['intro'] ?? true;
       guided = r['guided'] ?? true;
       startup = r['startup'] ?? '';
+      lockDisplay = r['lockDisplay'] ?? '';
+      popup = r['popup'] ?? '';
       hideCard = r['hideCard'] ?? false;
       cardChoice = r['cardChoice'] ?? false;
       brand = r['brand'] ?? '';

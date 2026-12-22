@@ -1,4 +1,4 @@
-name: Android v0.5.3 · default snooze 3
+name: Android v0.5.3 · unlock and snooze
 
 on:
   workflow_dispatch:
@@ -32,6 +32,8 @@ jobs:
       - name: Install dependencies and verify source
         run: |
           flutter pub get
+          javac -d "$RUNNER_TEMP" android/app/src/main/java/app/miaomiaoling/alarm/Presentation.java test/PresentationTest.java
+          java -cp "$RUNNER_TEMP" app.miaomiaoling.alarm.PresentationTest
           flutter analyze
           flutter test
 

@@ -25,16 +25,45 @@ public final class RingService extends Service {
     private String token;
     RingActivity screen;
     private RingBanner banner;
-    private boolean seen;
+    private boolean seen, dismissed, listening;
+    private Intent ringIntent;
+    private String promptText;
+    private boolean hasTasks;
+    private boolean visible(){return screen!=null&&screen.visible();}
+    private final BroadcastReceiver unlocked=new BroadcastReceiver(){
+        @Override public void onReceive(Context context,Intent intent){
+            if(!Intent.ACTION_USER_PRESENT.equals(intent.getAction())||current==null)return;
+            final String expected=token;
+            timer.postDelayed(()->{
+                if(!Objects.equals(expected,token)||current==null||visible()||
+                   System.currentTimeMillis()>=until||getSystemService(KeyguardManager.class).isKeyguardLocked())return;
+                ensureBanner();
+                if(!book.store.getBoolean("autoOpen",false)||!android.provider.Settings.canDrawOverlays(RingService.this))return;
+                try{startActivity(ringIntent);}
+                catch(RuntimeException e){book.log("解锁跳转受限，请点按响铃通知",current.optLong("at"));}
+                timer.postDelayed(RingService.this::ensureBanner,800);
+            },250);
+        }
+    };
+    void screenPaused(){
+        if(current!=null)timer.postDelayed(this::ensureBanner,450);
+    }
+    void ensureBanner(){
+        if(current==null||visible()||dismissed||ringIntent==null||System.currentTimeMillis()>=until||
+            !book.store.getBoolean("pin",true)||getSystemService(KeyguardManager.class).isKeyguardLocked())return;
+        banner.show(current.optString("label","喵喵铃"),promptText,ringIntent,hasTasks);
+    }
     private long until;
     private static final int MISSED=714;
     void dismissBanner(){
         if(current==null)return;
-        seen=true;banner.hide();
+        dismissed=true;seen=true;banner.hide();
         book.store.edit().putBoolean("seen",true).apply();
     }
     static void entered(Context c){
-        if(live!=null)live.dismissBanner();
+        if(live!=null && c instanceof RingActivity && live.current!=null){
+            live.seen=true;live.banner.hide();live.book.store.edit().putBoolean("seen",true).apply();
+        }
         c.getSystemService(NotificationManager.class).cancel(MISSED);
     }
     // 保存正在响铃的快照与截止点。低内存回收后只恢复剩余时间。
@@ -98,6 +127,12 @@ public final class RingService extends Service {
         live=this;
         book=new AlarmBook(this);banner=new RingBanner(this);
         channel(this);
+        try{
+            IntentFilter filter=new IntentFilter(Intent.ACTION_USER_PRESENT);
+            if(Build.VERSION.SDK_INT>=33)registerReceiver(unlocked,filter,Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(unlocked,filter);
+            listening=true;
+        }catch(RuntimeException e){Log.w("Meow","解锁监听不可用",e);}
         player=new Player(this);
         audio=getSystemService(AudioManager.class);
         focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
@@ -151,7 +186,7 @@ public final class RingService extends Service {
         String name=session.holding()?"长按确认":tasks?Presentation.game(session.active.kind)+(session.hold()>0?" · 长按确认":""):"";
         String prompt=tasks?"点按进入「"+name+"」":"正在响铃 · 点按查看";
         Notification.Builder b=new Notification.Builder(this,CHANNEL)
-            .setSmallIcon(R.drawable.notify).setContentTitle(a.optString("label","喵喵铃"))
+            .setSmallIcon(R.drawable.notify).setContentTitle(a.optString("label","").trim().isEmpty()?"喵喵铃 · 正在响铃":a.optString("label"))
             .setContentText(prompt+(phones?" · 耳机模式":"")).setCategory(Notification.CATEGORY_ALARM)
             .setOngoing(true).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(page);
@@ -169,11 +204,8 @@ public final class RingService extends Service {
         }
         startForeground(NOTIFICATION,b.build());
         getSystemService(NotificationManager.class).cancel(715);
-        if(!seen&&book.store.getBoolean("pin",true)){
-            timer.postDelayed(()->{
-                if(current==a&&!seen)banner.show(a.optString("label","喵喵铃"),prompt,show,tasks);
-            },700);
-        }
+        dismissed=false;ringIntent=show;promptText=prompt;hasTasks=tasks;
+        timer.postDelayed(this::ensureBanner,650);
         int duration=WakeSession.duration(a);
         wake.acquire((duration+1)*60*1000L);
         if(!phones)try {
@@ -238,10 +270,11 @@ public final class RingService extends Service {
         getSystemService(Vibrator.class).cancel();
         audio.abandonAudioFocusRequest(focus);
         if(wake.isHeld()) wake.release();
-        current=null;session=null;
+        current=null;session=null;ringIntent=null;
     }
     @Override public void onDestroy() {
         if(screen!=null) screen.finishAndRemoveTask();
+        if(listening)unregisterReceiver(unlocked);
         quiet(); live=null;
         super.onDestroy();
     }

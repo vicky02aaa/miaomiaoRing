@@ -56,7 +56,12 @@ class AboutPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Text(
-                '喵喵铃免费、无广告，无需账号。你可以选择喜欢的猫咪，也可以直接关闭闹钟或设置唤醒任务。新建闹钟默认可贪睡 3 次，每次 5 分钟。在「响铃与贪睡」中可关闭或设为 1 到 5 次。已有闹钟保留原设置。',
+                '喵喵铃免费、无广告，无需账号。你可以选择喜欢的猫咪，也可以直接关闭闹钟或设置唤醒任务。新建闹钟默认可贪睡 2 次，每次 5 分钟。在「响铃与贪睡」中可关闭或设为 1 到 5 次。已有闹钟保留原设置。',
+                style: bodyStyle,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                '响铃时可在锁屏查看通知。开启「解锁时后台自动打开」并允许上层显示后，解锁时若仍在响铃，应用会尝试打开响铃页。若系统拦截，可点悬浮卡片或通知进入。',
                 style: bodyStyle,
               ),
               const SizedBox(height: 12),

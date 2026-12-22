@@ -28,6 +28,13 @@ void main() {
         .setMockMethodCallHandler(Book.bridge, (call) async {
           if (['intro', 'guided'].contains(call.method))
             raw[call.method] = true;
+          if (['popup', 'lockDisplay'].contains(call.method)) {
+            raw[call.method] = call.arguments;
+          }
+          if (call.method == 'ringDisplay') {
+            raw['overlay'] = true;
+            raw['autoOpen'] = true;
+          }
           if (call.method == 'startup') raw['startup'] = call.arguments;
           if (call.method == 'hideCard') {
             raw['cardChoice'] = true;
@@ -59,6 +66,12 @@ void main() {
     raw['notifications'] = true;
     await b.run('state');
     await t.pumpAndSettle();
+    expect(find.text('锁屏显示'), findsOneWidget);
+    await press('我已检查并开启');
+    expect(find.text('后台弹出界面'), findsOneWidget);
+    await press('本机没有独立开关');
+    await press('开启悬浮提醒与解锁跳转');
+    expect(b.overlay && b.autoOpen && b.pin, isTrue);
     await press('开启隐藏');
     expect(b.hideCard, true);
     await press('进入喵喵铃');

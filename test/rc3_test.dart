@@ -5,9 +5,9 @@ import 'package:miaomiaoling/model.dart';
 import 'package:miaomiaoling/guide.dart';
 
 void main() {
-  test('新闹钟默认贪睡三次，旧版上限为五次', () {
+  test('新闹钟默认贪睡两次，旧版上限为五次', () {
     const a = Alarm(hour: 6, minute: 30);
-    expect(a.limit, 3);
+    expect(a.limit, 2);
     expect(a.snooze, 5);
     expect(snoozeCount({'snooze': 5, 'limit': 3}), 3);
     expect(napAlarm(DateTime(2026, 12, 22), 20).limit, 0);
@@ -17,9 +17,19 @@ void main() {
   testWidgets('重新引导可回退到已完成页且不清空设置', (t) async {
     final b = Book()
       ..ready = true
+      ..lockDisplay = 'yes'
+      ..popup = 'na'
+      ..overlay = true
+      ..autoOpen = true
       ..startup = 'yes'
       ..cardChoice = true;
     await t.pumpWidget(MaterialApp(home: SetupGuide(b, review: true)));
+    await t.pumpAndSettle();
+    expect(find.text('数据只留在本机'), findsOneWidget);
+    await t.tap(find.text('下一步'));
+    await t.pumpAndSettle();
+    expect(find.text('自启动'), findsOneWidget);
+    await t.tap(find.text('上一步'));
     await t.pumpAndSettle();
     expect(find.text('数据只留在本机'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());

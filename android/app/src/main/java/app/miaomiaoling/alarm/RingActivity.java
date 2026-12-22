@@ -156,6 +156,7 @@ public class RingActivity extends Activity implements SensorEventListener {
     }
     @Override protected void onPause(){
         resumed=false;reset();super.onPause();
+        if(!practice&&RingService.live!=null&&RingService.live.screen==this)RingService.live.screenPaused();
     }
     @Override protected void onDestroy(){
         reset();

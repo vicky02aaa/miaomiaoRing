@@ -77,6 +77,8 @@ public final class MainActivity extends FlutterActivity {
             .put("soonest",book.store.getBoolean("soonest",false)).put("gain",book.store.getInt("gain",100))
             .put("intro",book.store.getBoolean("intro",false))
             .put("guided",book.store.getBoolean("guided",false))
+            .put("lockDisplay",book.store.getString("lockDisplay",""))
+            .put("popup",book.store.getString("popup",""))
             .put("startup",book.store.getString("startup",""))
             .put("cardChoice",book.store.contains("hideCard"))
             .put("hideCard",book.store.getBoolean("hideCard",false))
@@ -250,10 +252,10 @@ public final class MainActivity extends FlutterActivity {
                 case "ring": if(RingService.live!=null) startActivity(new Intent(this,RingActivity.class));break;
                 case "intro": case "guided":
                     book.store.edit().putBoolean(call.method,true).apply();break;
-                case "startup":
+                case "lockDisplay": case "popup": case "startup":
                     String status=(String)call.arguments;
                     if(!("yes".equals(status)||"na".equals(status)||"".equals(status)))throw new IllegalArgumentException("请重新确认自启动");
-                    book.store.edit().putString("startup",status).apply();break;
+                    book.store.edit().putString(call.method,status).apply();break;
                 case "hideCard":
                     boolean hide=Boolean.TRUE.equals(call.arguments);
                     if((hide||book.store.getBoolean("hideCard",false))&&!hideCard(hide))
@@ -266,6 +268,10 @@ public final class MainActivity extends FlutterActivity {
                 case "hidePower": book.store.edit().putBoolean("hidePower",(boolean)call.arguments).apply();break;
                 case "pin": book.store.edit().putBoolean("pin",(boolean)call.arguments).apply();break;
                 case "overlay": settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);break;
+                case "ringDisplay":
+                    book.store.edit().putBoolean("pin",true).putBoolean("autoOpen",true).apply();
+                    if(!Settings.canDrawOverlays(this))settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
+                    break;
                 case "autoOpen":
                     book.store.edit().putBoolean("autoOpen",(boolean)call.arguments).apply();
                     if((boolean)call.arguments&&!Settings.canDrawOverlays(this))settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);

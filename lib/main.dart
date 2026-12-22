@@ -935,7 +935,7 @@ class Preferences extends StatelessWidget {
                   title: const Text('响铃设置向导'),
                   subtitle: Text(
                     book.startup == 'yes'
-                        ? '重新查看全部七步 · 已记住自启动选择'
+                        ? '重新查看全部步骤 · 已记住自启动选择'
                         : book.startup == 'na'
                         ? '此设备无独立自启动开关'
                         : '检查自启动、通知和省电策略',
@@ -1337,7 +1337,7 @@ class _TutorialState extends State<Tutorial> {
     (
       Icons.snooze_rounded,
       '小睡与贪睡',
-      '首页 Zzz 直接添加一次小睡。贪睡用于响铃之后，新闹钟默认 3 次，可关闭。在「响铃与贪睡」中最多选 5 次，每次固定 5 分钟。',
+      '首页 Zzz 直接添加一次小睡。贪睡用于响铃之后，新闹钟默认 2 次，可关闭。在「响铃与贪睡」中最多选 5 次，每次固定 5 分钟。',
     ),
     (
       Icons.extension_rounded,
@@ -1367,7 +1367,7 @@ class _TutorialState extends State<Tutorial> {
     (
       Icons.checklist_rounded,
       '重新检查响铃设置',
-      '从「设置 → 权限与后台 · 响铃检查 → 响铃设置向导」重新查看七步。检查自启动、通知和电池策略后，可以锁屏试响。',
+      '从「设置 → 权限与后台 · 响铃检查 → 响铃设置向导」重新查看各项设置。检查自启动、通知和电池策略后，可以锁屏试响。',
     ),
   ];
   @override
