@@ -86,7 +86,13 @@ jobs:
           Flutter 静态分析与自动化测试通过，已核对包名、版本、正式证书、APK v2/v3 签名、对齐与无联网权限。尚未在实体手机上验证覆盖升级与锁屏跳转。
           NOTES
           gh api -X PATCH "$endpoint" -f target_commitish="$SOURCE" -f name="喵喵铃 v0.5.3 · 解锁提醒与开源许可" -F body=@notes.txt --silent
-          gh release upload v0.5.3 --clobber miaomiaoRing-v0.5.3-* SHA256SUMS-v0.5.3.txt
+          for file in miaomiaoRing-v0.5.3-* SHA256SUMS-v0.5.3.txt; do
+            gh api "$endpoint" > existing.json
+            old=$(jq -r --arg f "$file" '.assets[] | select(.name==$f) | .id' existing.json)
+            if [[ -n "$old" ]]; then gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old"; fi
+            curl --fail-with-body -sS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" --data-binary "@$file" "https://uploads.github.com/$endpoint/assets?name=$file" -o asset.json
+            jq -r .name asset.json
+          done
           gh api "$endpoint" > draft.json
           for file in miaomiaoRing-v0.5.3-* SHA256SUMS-v0.5.3.txt; do
             test "sha256:$(sha256sum "$file" | cut -d' ' -f1)" = "$(jq -r --arg file "$file" '.assets[] | select(.name==$file) | .digest' draft.json)"
