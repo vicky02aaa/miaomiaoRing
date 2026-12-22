@@ -1,3 +1,13 @@
+# v0.5.3 安装包核对
+
+[正式版 APK](https://github.com/vicky02aaa/miaomiaoRing/releases/download/v0.5.3/miaomiaoRing-v0.5.3-Android.apk) · [完整校验清单](https://github.com/vicky02aaa/miaomiaoRing/releases/download/v0.5.3/SHA256SUMS-v0.5.3.txt)
+
+- 包名 `app.miaomiaoling.alarm.stable`，版本 0.5.3，版本号 33
+- APK 大小 65800395 字节
+- APK SHA-256 `52d9b3da489805f7a56f26f3460ec36cf9190019c6776e42a752ae519c305886`
+- 证书 SHA-256 `b34771b0dcb0fb6516fc4ac81beeef65fbe1a85a4d881f3a844e3642549c4042`
+- APK v2、v3 签名、对齐与权限检查通过。未申请联网权限。
+
 # v0.5.1 安装包核对
 
 | 项目 | 值 |

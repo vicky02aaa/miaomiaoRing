@@ -1,5 +1,13 @@
 # 喵喵铃测试与兼容性报告
 
+## v0.5.3 · 2026-12-22
+
+[构建与测试](https://github.com/vicky02aaa/miaomiaoRing/actions/runs/50982593414)对应提交 6ebb7fc。Flutter 静态分析通过，60 项测试通过，另验证 32 种启动条件组合和 5 个通知名称。覆盖新闹钟默认贪睡 2 次、快速小睡、向导前后切换、权限确认和离线许可阅读。
+
+[发布校验](https://github.com/vicky02aaa/miaomiaoRing/actions/runs/50983917872)通过 APK v2、v3 验签、正式证书指纹、16 KB 对齐、无联网权限和附件摘要核对。
+
+待真机验证：覆盖安装保留原设置、锁屏通知、响铃中解锁、后台跳转受限时悬浮卡片、手动划掉卡片以及贪睡两次后不再显示再睡按钮。系统通知、厂商限制和上层显示权限会影响提醒方式。
+
 ## v0.5.2 · 2026-12-20
 
 [发布版本](https://github.com/vicky02aaa/miaomiaoRing/releases/tag/v0.5.2) 对应提交 `2a5fb51`。[GitHub Actions](https://github.com/vicky02aaa/miaomiaoRing/actions/runs/50582618251) 使用 Flutter 3.38.9，静态分析无问题，59 项测试全部通过，包含关于页内容和企鹅号复制。Android Release 编译成功。
