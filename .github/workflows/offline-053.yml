@@ -3,7 +3,7 @@ on:
   push:
     branches: [release/offline-053]
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   sign:
@@ -61,3 +61,34 @@ jobs:
           mv "$apk" staging/
           cd staging
           sha256sum miaomiaoRing-v0.5.3-* | tee SHA256SUMS-v0.5.3.txt
+      - name: Replace draft attachments and publish verified build
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: staging
+        run: |
+          set -euo pipefail
+          endpoint="repos/$GITHUB_REPOSITORY/releases/491681875"
+          test "$(gh api "$endpoint" --jq '.tag_name + ":" + (.draft|tostring)')" = "v0.5.3:true"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$SOURCE"
+          cat > notes.txt <<'NOTES'
+          ### 这次更新
+          - 新闹钟默认允许贪睡 2 次，每次 5 分钟。已有闹钟保留原设置。
+          - 响铃设置向导支持上一步、下一步，增加锁屏显示、后台弹出界面和悬浮提醒说明。
+          - 仍在响铃时，解锁后尝试打开响铃页。若没有打开，可通过悬浮卡片或通知进入。
+          - 「设置 → 关于喵喵铃」可离线查看 Apache-2.0 许可、品牌与美术说明、音频署名。
+
+          ### 安装与检查
+          下载 **miaomiaoRing-v0.5.3-Android.apk**，保留原应用覆盖安装。请在「设置 → 权限与后台 · 响铃检查 → 响铃设置向导」中开启通知和上层显示，检查厂商的后台弹出权限。用 15 秒试响分别验证锁屏提醒和解锁跳转。实际表现受系统与权限限制。
+
+          ### 验证
+          Flutter 静态分析与自动化测试通过，已核对包名、版本、正式证书、APK v2/v3 签名、对齐与无联网权限。尚未在实体手机上验证覆盖升级与锁屏跳转。
+          NOTES
+          gh api -X PATCH "$endpoint" -f target_commitish="$SOURCE" -f name="喵喵铃 v0.5.3 · 解锁提醒与开源许可" -F body=@notes.txt --silent
+          gh release upload v0.5.3 --clobber miaomiaoRing-v0.5.3-* SHA256SUMS-v0.5.3.txt
+          gh api "$endpoint" > draft.json
+          for file in miaomiaoRing-v0.5.3-* SHA256SUMS-v0.5.3.txt; do
+            test "sha256:$(sha256sum "$file" | cut -d' ' -f1)" = "$(jq -r --arg file "$file" '.assets[] | select(.name==$file) | .digest' draft.json)"
+          done
+          test "$(jq -r .target_commitish draft.json)" = "$SOURCE"
+          gh api -X PATCH "$endpoint" -F draft=false -f make_latest=true --jq .html_url
